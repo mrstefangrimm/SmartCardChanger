@@ -6,7 +6,7 @@
 # docker stop <container id>
 # docker system prune -f
 
-FROM node:24-alpine
+FROM node:26-alpine
 
 WORKDIR /usr/src/app
 
