@@ -1,7 +1,7 @@
 # Build and run image
 # -------------------
 # docker build -t scc .
-# docker run -p 4201:4200 scc
+# docker run -d --rm -p 4201:4200 scc
 # docker container list
 # docker stop <container id>
 # docker system prune -f
