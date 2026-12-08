@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LoadedObject } from './loadedobject.model';
+import { LoadedObject } from 'threeobject';
 
 describe('Loadedobject', () => {
   it('should create an instance', () => {
