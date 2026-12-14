@@ -1,0 +1,14 @@
+{
+  "extends": ["config:recommended"],  // already includes an "angular-monorepo" group
+  "packageRules": [
+    {
+      "groupName": "angular",
+      "matchPackagePatterns": [
+        "^@angular/",
+        "^@angular-devkit/",
+        "^@angular-eslint/"
+      ],
+      "matchUpdateTypes": ["minor", "patch"]
+    }
+  ]
+}   
