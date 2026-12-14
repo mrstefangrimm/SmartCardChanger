@@ -10,7 +10,7 @@
     "noImplicitAny": false
   },
   "include": [
-    "src/**/*.ts"
+    "**/*.ts"
   ],
   "exclude": [
     "**/*.spec.ts"

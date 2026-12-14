@@ -89,20 +89,24 @@
     "threeobject": {
       "projectType": "library",
       "root": "projects/threeobject",
-      "sourceRoot": "projects/threeobject/src",
+      "sourceRoot": "projects/threeobject",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/threeobject/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/threeobject/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/threeobject/tsconfig.lib.json",
+            "outputPath": "dist/threeobject"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -117,20 +121,24 @@
     "overlaybutton": {
       "projectType": "library",
       "root": "projects/overlaybutton",
-      "sourceRoot": "projects/overlaybutton/src",
+      "sourceRoot": "projects/overlaybutton",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/overlaybutton/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/overlaybutton/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/overlaybutton/tsconfig.lib.json",
+            "outputPath": "dist/overlaybutton"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
