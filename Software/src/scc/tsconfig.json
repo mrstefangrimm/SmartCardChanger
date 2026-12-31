@@ -13,8 +13,6 @@
     "target": "ES2022",
     "module": "preserve",
     "strictPropertyInitialization": false,
-    "strictNullChecks": false,
-    "noImplicitAny": false,
     "paths": {
       "threeobject": [
         "./projects/threeobject/src/public-api"
