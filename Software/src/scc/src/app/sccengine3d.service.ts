@@ -4,8 +4,6 @@ import { ElementRef, Injectable, NgZone, OnDestroy } from '@angular/core'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject'
 import { Observable } from 'rxjs'
-//import { useTexture } from '@react-three/fiber'; // Or use TextureLoader
-import { MeshStandardMaterial } from 'three';
 
 @Injectable({providedIn: 'root'})
 export class SccEngine3dService implements OnDestroy {
@@ -15,9 +13,13 @@ export class SccEngine3dService implements OnDestroy {
   private renderer: THREE.WebGLRenderer
   private camera: THREE.PerspectiveCamera
   private scene: THREE.Scene
+  private controls: OrbitControls
   private frameId: number = null
 
-  private meshes = []
+  private readonly onResize = () => this.resize()
+  private readonly onDomContentLoaded = () => this.render()
+
+  private meshes: THREE.Object3D[] = []
 
   private materialFelt: THREE.Material
   private materialWhite: THREE.Material
@@ -29,29 +31,29 @@ export class SccEngine3dService implements OnDestroy {
   private materialXray: THREE.Material
   private materialGreen: THREE.Material
 
-  private groupStaticWood: LoadableObject
-  private groupStaticSilver: LoadableObject
-  private groupStaticFelt: LoadableObject
-  private groupStaticAnthracite: LoadableObject
+  private groupStaticWood: LoadableObject = new NotLoadedObject()
+  private groupStaticSilver: LoadableObject = new NotLoadedObject()
+  private groupStaticFelt: LoadableObject = new NotLoadedObject()
+  private groupStaticAnthracite: LoadableObject = new NotLoadedObject()
 
-  groupCarriageWood: LoadableObject
-  groupCarriageSilver: LoadableObject
-  groupCarriageAnthracite: LoadableObject
-  groupCarriageGray: LoadableObject
-  groupCarriageGreen: LoadableObject
-  groupCarriageTransparent: LoadableObject
+  groupCarriageWood: LoadableObject = new NotLoadedObject()
+  groupCarriageSilver: LoadableObject = new NotLoadedObject()
+  groupCarriageAnthracite: LoadableObject = new NotLoadedObject()
+  groupCarriageGray: LoadableObject = new NotLoadedObject()
+  groupCarriageGreen: LoadableObject = new NotLoadedObject()
+  groupCarriageTransparent: LoadableObject = new NotLoadedObject()
 
-  groupServoArmWood: LoadableObject
-  groupServoArmSilver: LoadableObject
-  groupServoArmWhite: LoadableObject
+  groupServoArmWood: LoadableObject = new NotLoadedObject()
+  groupServoArmSilver: LoadableObject = new NotLoadedObject()
+  groupServoArmWhite: LoadableObject = new NotLoadedObject()
 
-  groupServoArmExtensionWood: LoadableObject
+  groupServoArmExtensionWood: LoadableObject = new NotLoadedObject()
 
-  groupRotatorWood: LoadableObject
-  groupRotatorSilver: LoadableObject
-  groupRotatorWhite: LoadableObject
-  groupRotatorCardboard: LoadableObject
-  groupRotatorSmartcards: LoadableObject
+  groupRotatorWood: LoadableObject = new NotLoadedObject()
+  groupRotatorSilver: LoadableObject = new NotLoadedObject()
+  groupRotatorWhite: LoadableObject = new NotLoadedObject()
+  groupRotatorCardboard: LoadableObject = new NotLoadedObject()
+  groupRotatorSmartcards: LoadableObject = new NotLoadedObject()
 
   public constructor(private ngZone: NgZone) {
     console.info(SccEngine3dService.name, "c'tor")
@@ -63,35 +65,28 @@ export class SccEngine3dService implements OnDestroy {
       cancelAnimationFrame(this.frameId)
     }
     this.frameId = null
-    this.meshes.forEach(m => this.scene.remove(m))
-    this.materialFelt.dispose()
-    this.materialWhite.dispose()
-    this.materialAnthracite.dispose()
-    this.materialSilver.dispose()
-    this.materialGold.dispose()
-    this.materialCardboard.dispose()
-    this.materialWood.dispose()
-    this.materialXray.dispose()
-    this.materialGreen.dispose()
-    this.groupStaticWood.dispose()
-    this.groupStaticSilver.dispose()
-    this.groupStaticFelt.dispose()
-    this.groupStaticAnthracite.dispose()
-    this.groupCarriageWood.dispose()
-    this.groupCarriageSilver.dispose()
-    this.groupCarriageAnthracite.dispose()
-    this.groupCarriageGray.dispose()
-    this.groupCarriageGreen.dispose()
-    this.groupCarriageTransparent.dispose()
-    this.groupServoArmWood.dispose()
-    this.groupServoArmSilver.dispose()
-    this.groupServoArmWhite.dispose()
-    this.groupServoArmExtensionWood.dispose()
-    this.groupRotatorWood.dispose()
-    this.groupRotatorSilver.dispose()
-    this.groupRotatorWhite.dispose()
-    this.groupRotatorCardboard.dispose()
-    this.groupRotatorSmartcards.dispose()
+    window.removeEventListener('DOMContentLoaded', this.onDomContentLoaded)
+    window.removeEventListener('resize', this.onResize)
+    this.controls?.dispose()
+    this.meshes.forEach(m => {
+      m.traverse(child => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry?.dispose()
+        }
+      })
+      this.scene?.remove(m)
+    })
+    this.meshes = []
+    this.materialFelt?.dispose()
+    this.materialWhite?.dispose()
+    this.materialAnthracite?.dispose()
+    this.materialSilver?.dispose()
+    this.materialGold?.dispose()
+    this.materialCardboard?.dispose()
+    this.materialWood?.dispose()
+    this.materialXray?.dispose()
+    this.materialGreen?.dispose()
+    this.renderer?.dispose()
   }
 
   createScene(canvas: ElementRef<HTMLCanvasElement>, width: number, height: number) {
@@ -118,11 +113,11 @@ export class SccEngine3dService implements OnDestroy {
     this.camera.position.set(-400, 250, 300)
     this.scene.add(this.camera)
 
-    const controls = new OrbitControls(this.camera, this.renderer.domElement)
-    controls.minDistance = 50
-    controls.maxDistance = 1000
-    controls.target = new Vector3(22.5, 57.5 , -70)
-    controls.update()
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+    this.controls.minDistance = 50
+    this.controls.maxDistance = 1000
+    this.controls.target = new Vector3(22.5, 57.5 , -70)
+    this.controls.update()
 
     // const light = new THREE.PointLight(0xffffff, 10, 0, 0)
     // light.position.set(300, -700, 0)
@@ -263,12 +258,15 @@ export class SccEngine3dService implements OnDestroy {
       const model = LoadedObject.createFromSketchup(origin, this.zero, material);
       model.loadInvisible(asset).subscribe({
         next: object3d => {
+          this.meshes.push(object3d)
           this.scene.add(object3d)
           subscriber.next(model)
+          subscriber.complete()
         },
         error: () => {
           console.warn(SccEngine3dService.name, "loadInvisibleAndAdd", asset, "not shown.")
           subscriber.next(new NotLoadedObject())
+          subscriber.complete()
         }
       })
     })
@@ -279,12 +277,15 @@ export class SccEngine3dService implements OnDestroy {
       const model = LoadedObject.createFromSketchup(origin, this.zero, material);
       model.load(asset).subscribe({
         next: object3d => {
+          this.meshes.push(object3d)
           this.scene.add(object3d)
           subscriber.next(model)
+          subscriber.complete()
         },
         error: () => {
           console.warn(SccEngine3dService.name, "loadAndAdd", asset, "not shown.")
           subscriber.next(new NotLoadedObject())
+          subscriber.complete()
         }
       })
     })
@@ -295,12 +296,15 @@ export class SccEngine3dService implements OnDestroy {
       const model = LoadedObject.createFromSketchup(origin, position, material);
       model.load(asset).subscribe({
         next: object3d => {
+          this.meshes.push(object3d)
           this.scene.add(object3d)
           subscriber.next(model)
+          subscriber.complete()
         },
         error: () => {
           console.warn(SccEngine3dService.name, "loadAndAddWithModelOffset", asset, "not shown.")
           subscriber.next(new NotLoadedObject())
+          subscriber.complete()
         }
       })
     })
@@ -315,13 +319,9 @@ export class SccEngine3dService implements OnDestroy {
         this.render()
       }
       else {
-        window.addEventListener('DOMContentLoaded', () => {
-          this.render()
-        })
+        window.addEventListener('DOMContentLoaded', this.onDomContentLoaded)
       }
-      window.addEventListener('resize', () => {
-        this.resize()
-      })
+      window.addEventListener('resize', this.onResize)
     })
   }
 

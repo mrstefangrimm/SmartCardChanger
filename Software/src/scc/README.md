@@ -1,59 +1,62 @@
-# Scc
+# SmartCardChanger (SCC)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
+Interactive 3D web visualization of the **SmartCardChanger**, built with **Angular 22** (zoneless), **Three.js**, and **Vitest**.
 
-## Development server
+## Workspace Structure
 
-To start a local development server, run:
+- `src/` — Main `scc` web application (3D scene, controls, kinematics, and UI).
+- `projects/threeobject/` — Library for loading and manipulating `.obj` 3D models (`LoadedObject`, `LoadableObject`, `NotLoadedObject`).
+- `projects/overlaybutton/` — Standalone overlay menu toggle button component.
+- `public/` — SketchUp-exported `.obj` mesh assets and `favicon.ico` (served from `assets/`).
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Development Server
 
 ```bash
-ng generate component component-name
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Navigate to `http://localhost:4200/`. The app automatically reloads when you change source files.
+
+## Build
+
+Build the workspace libraries and application:
 
 ```bash
-ng generate --help
+npx ng build threeobject
+npx ng build overlaybutton
+npm run build
 ```
 
-## Building
+Production build artifacts are written to `dist/scc/browser/`.
 
-To build the project run:
+## Running Unit Tests
+
+Unit tests use [Vitest](https://vitest.dev/) via Angular CLI:
 
 ```bash
-ng build
+npx ng test scc --watch=false
+npx ng test threeobject --watch=false
+npx ng test overlaybutton --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Run `npm test` to launch tests interactively in watch mode.
 
-## Running unit tests
+## Docker
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+Build and serve the production bundle with Nginx:
 
 ```bash
-ng test
+docker build -t scc .
+docker run -d --rm -p 4201:80 scc
 ```
 
-## Running end-to-end tests
+Then open `http://localhost:4201/`.
 
-For end-to-end (e2e) testing, run:
+## Code Scaffolding
 
-```bash
-ng e2e
-```
+Run `npx ng generate component <name>` (or `directive|pipe|service|class|guard|interface|enum|module`) to scaffold new code.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Further Help
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Check the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) or run `npx ng help`.

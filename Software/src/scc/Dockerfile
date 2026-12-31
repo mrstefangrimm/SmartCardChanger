@@ -1,23 +1,26 @@
 # Build and run image
 # -------------------
 # docker build -t scc .
-# docker run -d --rm -p 4201:4200 scc
+# docker run -d --rm -p 4201:80 scc
 # docker container list
 # docker stop <container id>
 # docker system prune -f
 
-FROM node:26-alpine
+FROM node:26-alpine AS build
 
 WORKDIR /usr/src/app
 
-COPY . /usr/src/app
+COPY package.json package-lock.json ./
+RUN npm ci
 
-RUN npm install -g @angular/cli
-RUN npm install three
-RUN npm install
+COPY . .
 
-RUN ng version
-RUN ng build threeobject
-RUN ng build scc
+RUN npx ng build threeobject && npx ng build overlaybutton && npx ng build scc
 
-CMD ["ng", "serve", "--host", "0.0.0.0"]
+FROM nginx:alpine
+
+COPY --from=build /usr/src/app/dist/scc/browser /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

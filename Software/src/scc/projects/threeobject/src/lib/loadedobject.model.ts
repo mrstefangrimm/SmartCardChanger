@@ -102,6 +102,7 @@ export class LoadedObject implements LoadableObject {
       if (target != null && target.object != null) {
         console.debug(LoadedObject.name, "tryAdd", "add already loaded")
         subscriber.next(target.object)
+        subscriber.complete()
       }
       else {
         subscriber.error()
@@ -144,6 +145,7 @@ export class LoadedObject implements LoadableObject {
           this.object.position.set(this.position.x, this.position.y, this.position.z)
 
           subscriber.next(this.object)
+          subscriber.complete()
         },
         () => { },
         () => {
@@ -153,17 +155,26 @@ export class LoadedObject implements LoadableObject {
   }
 
   dispose() {
-    this.material.dispose()
+    this.material?.dispose()
+    this.objectAsGroup?.traverse(child => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry?.dispose()
+      }
+    })
   }
 
   setLng(lng: number) {
-    this.object.position.z = this.position.z + lng
+    if (this.object) {
+      this.object.position.z = this.position.z + lng
+    }
   }
 
   translate(lng: Vector3) {
-    this.object.position.x = this.position.x + lng.x
-    this.object.position.y = this.position.y + lng.y
-    this.object.position.z = this.position.z + lng.z
+    if (this.object) {
+      this.object.position.x = this.position.x + lng.x
+      this.object.position.y = this.position.y + lng.y
+      this.object.position.z = this.position.z + lng.z
+    }
   }
 
   setRtn(rtn: number) {
@@ -171,6 +182,9 @@ export class LoadedObject implements LoadableObject {
   }
 
   rotate(rtn: number, axis: Vector3) {
+    if (!this.object) {
+      return
+    }
     this.object.translateX(-this.origin.x)
     this.object.translateY(-this.origin.y)
     this.object.translateZ(-this.origin.z)
