@@ -17,8 +17,6 @@ export default tseslint.config(
     processor: angular.processInlineTemplates,
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      '@angular-eslint/prefer-inject': 'warn',
-      '@angular-eslint/prefer-on-push-component-change-detection': 'warn',
     },
   },
   {

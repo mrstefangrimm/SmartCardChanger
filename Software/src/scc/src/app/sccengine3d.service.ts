@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Vector3 } from 'three';
-import { ElementRef, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { ElementRef, Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject';
 import { Observable, Subscription } from 'rxjs';
@@ -55,7 +55,9 @@ export class SccEngine3dService implements OnDestroy {
   groupRotatorCardboard: LoadableObject = new NotLoadedObject();
   groupRotatorSmartcards: LoadableObject = new NotLoadedObject();
 
-  public constructor(private ngZone: NgZone) {
+  private ngZone = inject(NgZone);
+
+  public constructor() {
     console.info(SccEngine3dService.name, "c'tor");
   }
 

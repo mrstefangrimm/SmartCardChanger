@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewChild,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  AfterViewInit,
+  inject,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Component, ViewChild, ElementRef, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
 import { SccEngine3dService } from './sccengine3d.service';
 import { SccService } from './scc.service';
 import { Vector3 } from 'three';
@@ -11,17 +19,17 @@ import { Overlaybutton, OverlaybuttonClickArgs } from 'overlaybutton';
   standalone: true,
   imports: [RouterOutlet, Overlaybutton],
   templateUrl: './app.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('rendererCanvas', { static: true })
   rendererCanvas: ElementRef<HTMLCanvasElement>;
 
-  constructor(
-    public context: SccService,
-    private readonly engine3d: SccEngine3dService,
-  ) {
+  context = inject(SccService);
+  private readonly engine3d = inject(SccEngine3dService);
+
+  constructor() {
     console.info(App.name, "c'tor");
   }
 
