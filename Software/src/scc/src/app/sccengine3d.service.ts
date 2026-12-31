@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { ElementRef, Injectable, NgZone, OnDestroy } from '@angular/core';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class SccEngine3dService implements OnDestroy {
@@ -19,6 +19,7 @@ export class SccEngine3dService implements OnDestroy {
   private readonly onDomContentLoaded = () => this.render();
 
   private meshes: THREE.Object3D[] = [];
+  private subscriptions = new Subscription();
 
   private materialFelt: THREE.Material;
   private materialWhite: THREE.Material;
@@ -64,6 +65,8 @@ export class SccEngine3dService implements OnDestroy {
       cancelAnimationFrame(this.frameId);
     }
     this.frameId = null;
+    this.subscriptions.unsubscribe();
+    this.subscriptions = new Subscription();
     window.removeEventListener('DOMContentLoaded', this.onDomContentLoaded);
     window.removeEventListener('resize', this.onResize);
     this.controls?.dispose();
@@ -193,132 +196,178 @@ export class SccEngine3dService implements OnDestroy {
       transparent: true,
     });
 
-    this.loadAndAdd(this.zero, this.materialWood, 'assets/SCC-VirmsGroupStaticWood.obj').subscribe({
-      next: (obj) => (this.groupStaticWood = obj),
-    });
-    this.loadAndAdd(
-      this.zero,
-      this.materialSilver,
-      'assets/SCC-VirmsGroupStaticSilver.obj',
-    ).subscribe({
-      next: (obj) => (this.groupStaticSilver = obj),
-    });
-    this.loadAndAdd(this.zero, this.materialFelt, 'assets/SCC-VirmsGroupStaticFelt.obj').subscribe({
-      next: (obj) => (this.groupStaticFelt = obj),
-    });
-    this.loadAndAdd(
-      this.zero,
-      this.materialAnthracite,
-      'assets/SCC-VirmsGroupStaticAnthracite.obj',
-    ).subscribe({
-      next: (obj) => (this.groupStaticAnthracite = obj),
-    });
-    this.loadAndAdd(
-      this.zero,
-      this.materialWood,
-      'assets/SCC-VirmsGroupCarriageWood.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageWood = obj),
-    });
-    this.loadAndAdd(
-      this.zero,
-      this.materialSilver,
-      'assets/SCC-VirmsGroupCarriageSilver.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageSilver = obj),
-    });
-    this.loadAndAdd(
-      this.zero,
-      this.materialAnthracite,
-      'assets/SCC-VirmsGroupCarriageAnthracite.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageAnthracite = obj),
-    });
-    this.loadInvisibleAndAdd(
-      this.zero,
-      this.materialCardboard,
-      'assets/SCC-VirmsGroupCarriageGray.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageGray = obj),
-    });
-    this.loadInvisibleAndAdd(
-      this.zero,
-      this.materialGreen,
-      'assets/SCC-VirmsGroupCarriageGreen.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageGreen = obj),
-    });
-    this.loadInvisibleAndAdd(
-      this.zero,
-      this.materialXray,
-      'assets/SCC-VirmsGroupCarriageTransparent.obj',
-    ).subscribe({
-      next: (obj) => (this.groupCarriageTransparent = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-69.8, -70, 0),
-      this.materialWood,
-      'assets/SCC-VirmsGroupServoArmWood.obj',
-    ).subscribe({
-      next: (obj) => (this.groupServoArmWood = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-69.8, -70, 0),
-      this.materialSilver,
-      'assets/SCC-VirmsGroupServoArmSilver.obj',
-    ).subscribe({
-      next: (obj) => (this.groupServoArmSilver = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-69.8, -70, 0),
-      this.materialWhite,
-      'assets/SCC-VirmsGroupServoArmWhite.obj',
-    ).subscribe({
-      next: (obj) => (this.groupServoArmWhite = obj),
-    });
-    this.loadAndAddWithModelOffset(
-      new Vector3(0, 0, 0),
-      new Vector3(265, 17.7, -70),
-      this.materialWood,
-      'assets/SCC-VirmsGroupServoArmExtensionWood.obj',
-    ).subscribe({
-      next: (obj) => (this.groupServoArmExtensionWood = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-22.5, -70, 0),
-      this.materialWood,
-      'assets/SCC-VirmsGroupRotatorWood.obj',
-    ).subscribe({
-      next: (obj) => (this.groupRotatorWood = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-22.5, -70, 0),
-      this.materialSilver,
-      'assets/SCC-VirmsGroupRotatorSilver.obj',
-    ).subscribe({
-      next: (obj) => (this.groupRotatorSilver = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-22.5, -70, 0),
-      this.materialWhite,
-      'assets/SCC-VirmsGroupRotatorWhite.obj',
-    ).subscribe({
-      next: (obj) => (this.groupRotatorWhite = obj),
-    });
-    this.loadAndAdd(
-      new Vector3(-22.5, -70, 0),
-      this.materialCardboard,
-      'assets/SCC-VirmsGroupRotatorCardboard.obj',
-    ).subscribe({
-      next: (obj) => (this.groupRotatorCardboard = obj),
-    });
-    this.loadInvisibleAndAdd(
-      new Vector3(-22.5, -70, 0),
-      this.materialGold,
-      'assets/SCC-VirmsGroupRotatorSmartcards.obj',
-    ).subscribe({
-      next: (obj) => (this.groupRotatorSmartcards = obj),
-    });
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialWood,
+        'assets/SCC-VirmsGroupStaticWood.obj',
+      ).subscribe({
+        next: (obj) => (this.groupStaticWood = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialSilver,
+        'assets/SCC-VirmsGroupStaticSilver.obj',
+      ).subscribe({
+        next: (obj) => (this.groupStaticSilver = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialFelt,
+        'assets/SCC-VirmsGroupStaticFelt.obj',
+      ).subscribe({
+        next: (obj) => (this.groupStaticFelt = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialAnthracite,
+        'assets/SCC-VirmsGroupStaticAnthracite.obj',
+      ).subscribe({
+        next: (obj) => (this.groupStaticAnthracite = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialWood,
+        'assets/SCC-VirmsGroupCarriageWood.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageWood = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialSilver,
+        'assets/SCC-VirmsGroupCarriageSilver.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageSilver = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        this.zero,
+        this.materialAnthracite,
+        'assets/SCC-VirmsGroupCarriageAnthracite.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageAnthracite = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadInvisibleAndAdd(
+        this.zero,
+        this.materialCardboard,
+        'assets/SCC-VirmsGroupCarriageGray.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageGray = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadInvisibleAndAdd(
+        this.zero,
+        this.materialGreen,
+        'assets/SCC-VirmsGroupCarriageGreen.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageGreen = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadInvisibleAndAdd(
+        this.zero,
+        this.materialXray,
+        'assets/SCC-VirmsGroupCarriageTransparent.obj',
+      ).subscribe({
+        next: (obj) => (this.groupCarriageTransparent = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-69.8, -70, 0),
+        this.materialWood,
+        'assets/SCC-VirmsGroupServoArmWood.obj',
+      ).subscribe({
+        next: (obj) => (this.groupServoArmWood = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-69.8, -70, 0),
+        this.materialSilver,
+        'assets/SCC-VirmsGroupServoArmSilver.obj',
+      ).subscribe({
+        next: (obj) => (this.groupServoArmSilver = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-69.8, -70, 0),
+        this.materialWhite,
+        'assets/SCC-VirmsGroupServoArmWhite.obj',
+      ).subscribe({
+        next: (obj) => (this.groupServoArmWhite = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAddWithModelOffset(
+        new Vector3(0, 0, 0),
+        new Vector3(265, 17.7, -70),
+        this.materialWood,
+        'assets/SCC-VirmsGroupServoArmExtensionWood.obj',
+      ).subscribe({
+        next: (obj) => (this.groupServoArmExtensionWood = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-22.5, -70, 0),
+        this.materialWood,
+        'assets/SCC-VirmsGroupRotatorWood.obj',
+      ).subscribe({
+        next: (obj) => (this.groupRotatorWood = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-22.5, -70, 0),
+        this.materialSilver,
+        'assets/SCC-VirmsGroupRotatorSilver.obj',
+      ).subscribe({
+        next: (obj) => (this.groupRotatorSilver = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-22.5, -70, 0),
+        this.materialWhite,
+        'assets/SCC-VirmsGroupRotatorWhite.obj',
+      ).subscribe({
+        next: (obj) => (this.groupRotatorWhite = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadAndAdd(
+        new Vector3(-22.5, -70, 0),
+        this.materialCardboard,
+        'assets/SCC-VirmsGroupRotatorCardboard.obj',
+      ).subscribe({
+        next: (obj) => (this.groupRotatorCardboard = obj),
+      }),
+    );
+    this.subscriptions.add(
+      this.loadInvisibleAndAdd(
+        new Vector3(-22.5, -70, 0),
+        this.materialGold,
+        'assets/SCC-VirmsGroupRotatorSmartcards.obj',
+      ).subscribe({
+        next: (obj) => (this.groupRotatorSmartcards = obj),
+      }),
+    );
   }
 
   private loadInvisibleAndAdd(
@@ -328,7 +377,7 @@ export class SccEngine3dService implements OnDestroy {
   ): Observable<LoadableObject> {
     return new Observable<LoadableObject>((subscriber) => {
       const model = LoadedObject.createFromSketchup(origin, this.zero, material);
-      model.loadInvisible(asset).subscribe({
+      const sub = model.loadInvisible(asset).subscribe({
         next: (object3d) => {
           this.meshes.push(object3d);
           this.scene.add(object3d);
@@ -341,6 +390,7 @@ export class SccEngine3dService implements OnDestroy {
           subscriber.complete();
         },
       });
+      return () => sub.unsubscribe();
     });
   }
 
@@ -351,7 +401,7 @@ export class SccEngine3dService implements OnDestroy {
   ): Observable<LoadableObject> {
     return new Observable<LoadableObject>((subscriber) => {
       const model = LoadedObject.createFromSketchup(origin, this.zero, material);
-      model.load(asset).subscribe({
+      const sub = model.load(asset).subscribe({
         next: (object3d) => {
           this.meshes.push(object3d);
           this.scene.add(object3d);
@@ -364,6 +414,7 @@ export class SccEngine3dService implements OnDestroy {
           subscriber.complete();
         },
       });
+      return () => sub.unsubscribe();
     });
   }
 
@@ -375,7 +426,7 @@ export class SccEngine3dService implements OnDestroy {
   ): Observable<LoadableObject> {
     return new Observable<LoadableObject>((subscriber) => {
       const model = LoadedObject.createFromSketchup(origin, position, material);
-      model.load(asset).subscribe({
+      const sub = model.load(asset).subscribe({
         next: (object3d) => {
           this.meshes.push(object3d);
           this.scene.add(object3d);
@@ -388,6 +439,7 @@ export class SccEngine3dService implements OnDestroy {
           subscriber.complete();
         },
       });
+      return () => sub.unsubscribe();
     });
   }
 
