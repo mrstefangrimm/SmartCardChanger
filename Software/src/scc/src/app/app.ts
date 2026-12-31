@@ -12,7 +12,7 @@ import { Overlaybutton, OverlaybuttonClickArgs } from 'overlaybutton';
   imports: [RouterOutlet, Overlaybutton],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('rendererCanvas', { static: true })
@@ -20,12 +20,13 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
   constructor(
     public context: SccService,
-    private readonly engine3d: SccEngine3dService) {
+    private readonly engine3d: SccEngine3dService,
+  ) {
     console.info(App.name, "c'tor");
   }
 
   ngOnInit(): void {
-    console.info(App.name, "ngOnInit");
+    console.info(App.name, 'ngOnInit');
 
     console.debug(App.name, window.innerWidth, window.innerHeight);
 
@@ -35,18 +36,18 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    console.info(App.name, "ngAfterViewInit");
+    console.info(App.name, 'ngAfterViewInit');
   }
 
   ngOnDestroy(): void {
-    console.info(App.name, "ngOnDestroy");
+    console.info(App.name, 'ngOnDestroy');
     this.engine3d.ngOnDestroy();
   }
 
   onLngChanged(event: HTMLInputElement) {
     console.debug('onLngChanged', event.valueAsNumber);
 
-    const alpha = event.valueAsNumber / 180 * Math.PI;
+    const alpha = (event.valueAsNumber / 180) * Math.PI;
     const rtnServoArm = alpha - Math.PI;
 
     const a = 40;
@@ -62,7 +63,24 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
     const lng = b - a - c;
 
-    console.debug('alpha', alpha, 'rtnServoArm', rtnServoArm, 'x', x, 'y', y, 'c', c, 'beta', beta, 'lng', lng, 'b', b);
+    console.debug(
+      'alpha',
+      alpha,
+      'rtnServoArm',
+      rtnServoArm,
+      'x',
+      x,
+      'y',
+      y,
+      'c',
+      c,
+      'beta',
+      beta,
+      'lng',
+      lng,
+      'b',
+      b,
+    );
 
     this.engine3d.groupCarriageWood.translate(new Vector3(lng, 0, 0));
     this.engine3d.groupCarriageSilver.translate(new Vector3(lng, 0, 0));
@@ -83,7 +101,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   onRtnChanged(event: HTMLInputElement) {
     console.debug('onRtnChanged', event.valueAsNumber);
 
-    const rtn = (event.valueAsNumber - 90) / 180 * Math.PI;
+    const rtn = ((event.valueAsNumber - 90) / 180) * Math.PI;
     const axis = new Vector3(0, 0, 1);
 
     this.engine3d.groupRotatorWood.rotate(rtn, axis);
@@ -94,21 +112,21 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onOverlayButtonClick(args: OverlaybuttonClickArgs): void {
-    console.info(App.name, "onOverlayButtonClick", args.open);
+    console.info(App.name, 'onOverlayButtonClick', args.open);
 
     this.context.visibilitiesOpen = args.open;
   }
 
   onTransparentChecked() {
     const checked = !this.context.showAsTransparent;
-    console.info(App.name, "onTransparentChecked", checked);
+    console.info(App.name, 'onTransparentChecked', checked);
     this.engine3d.setTransparent(checked);
     this.context.showAsTransparent = checked;
   }
 
   onReaderAndCardsChecked() {
     const checked = !this.context.showReaderAndCards;
-    console.info(App.name, "onReaderAndCardsChecked", checked);
+    console.info(App.name, 'onReaderAndCardsChecked', checked);
     this.engine3d.groupRotatorSmartcards.setVisible(checked);
     this.engine3d.groupCarriageGray.setVisible(checked);
     this.engine3d.groupCarriageGreen.setVisible(checked);

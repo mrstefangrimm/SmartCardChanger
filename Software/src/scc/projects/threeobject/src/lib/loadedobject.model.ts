@@ -4,7 +4,6 @@ import { Group, Material, Object3D, Quaternion, Vector3 } from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
 export interface LoadableObject {
-
   /** to object axis from rotation axis.
    * Used for off-axis rotations.
    */
@@ -47,7 +46,6 @@ export interface LoadableObject {
 }
 
 export class LoadedObject implements LoadableObject {
-
   private readonly worldSpaceDirectionVector: Vector3 = new THREE.Vector3(0, 0, 1);
   private static readonly sketchUpDirectionVector: Vector3 = new THREE.Vector3(0, -1, 0);
 
@@ -66,7 +64,11 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material in use.
    */
-  static createFromSketchup(origin: Vector3, position: Vector3, material: Material) : LoadableObject {
+  static createFromSketchup(
+    origin: Vector3,
+    position: Vector3,
+    material: Material,
+  ): LoadableObject {
     return this.create(origin, this.sketchUpDirectionVector, position, material);
   }
 
@@ -76,7 +78,7 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material in use.
    */
-  static createFromScad(origin: Vector3, position: Vector3, material: Material) : LoadableObject {
+  static createFromScad(origin: Vector3, position: Vector3, material: Material): LoadableObject {
     return this.create(origin, this.sketchUpDirectionVector, position, material);
   }
 
@@ -87,7 +89,12 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material to be used.
    */
-  static create(origin: Vector3, directionVector: Vector3, position: Vector3, material: Material) : LoadableObject {
+  static create(
+    origin: Vector3,
+    directionVector: Vector3,
+    position: Vector3,
+    material: Material,
+  ): LoadableObject {
     const object = new LoadedObject();
     object.origin = origin;
     object.directionVector = this.sketchUpDirectionVector;
@@ -98,13 +105,12 @@ export class LoadedObject implements LoadableObject {
   }
 
   static tryAdd(target: LoadableObject): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
+    return new Observable<Object3D>((subscriber) => {
       if (target != null && target.object != null) {
-        console.debug(LoadedObject.name, "tryAdd", "add already loaded");
+        console.debug(LoadedObject.name, 'tryAdd', 'add already loaded');
         subscriber.next(target.object);
         subscriber.complete();
-      }
-      else {
+      } else {
         subscriber.error();
       }
     });
@@ -119,12 +125,13 @@ export class LoadedObject implements LoadableObject {
   }
 
   private loadObject(url: string, show: boolean): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
+    return new Observable<Object3D>((subscriber) => {
       const loader = new OBJLoader();
-      console.info(LoadedObject.name, "load", url);
-      loader.load(url,
-        group => {
-          group.traverse(child => {
+      console.info(LoadedObject.name, 'load', url);
+      loader.load(
+        url,
+        (group) => {
+          group.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.material = this.material;
             }
@@ -147,16 +154,17 @@ export class LoadedObject implements LoadableObject {
           subscriber.next(this.object);
           subscriber.complete();
         },
-        () => { },
+        () => {},
         () => {
           subscriber.error();
-        });
+        },
+      );
     });
   }
 
   dispose() {
     this.material?.dispose();
-    this.objectAsGroup?.traverse(child => {
+    this.objectAsGroup?.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.geometry?.dispose();
       }
@@ -210,7 +218,7 @@ export class LoadedObject implements LoadableObject {
 
   setMaterial(mat: Material) {
     if (this.objectAsGroup) {
-      this.objectAsGroup.traverse(child => {
+      this.objectAsGroup.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           child.material = mat;
         }
@@ -220,44 +228,37 @@ export class LoadedObject implements LoadableObject {
 }
 
 export class NotLoadedObject implements LoadableObject {
-
   origin: Vector3;
   directionVector: Vector3;
   position: Vector3;
   center: Vector3;
   material: Material;
 
-  object: Object3D = new Object3D;
+  object: Object3D = new Object3D();
 
-  load(url: string): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
+  load(_url: string): Observable<Object3D> {
+    return new Observable<Object3D>((subscriber) => {
       subscriber.error();
     });
   }
 
-  loadInvisible(url: string): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
+  loadInvisible(_url: string): Observable<Object3D> {
+    return new Observable<Object3D>((subscriber) => {
       subscriber.error();
     });
   }
 
-  dispose() { }
+  dispose() {}
 
-  setLng(lng: number) {
-  }
+  setLng(_lng: number) {}
 
-  translate(value: Vector3) {
-  }
+  translate(_value: Vector3) {}
 
-  setRtn(rtn: number) {
-  }
+  setRtn(_rtn: number) {}
 
-  rotate(rtn: number, axis: Vector3) {
-  }
+  rotate(_rtn: number, _axis: Vector3) {}
 
-  setVisible(show: boolean) {
-  }
+  setVisible(_show: boolean) {}
 
-  setMaterial(mat: Material) {
-  }
+  setMaterial(_mat: Material) {}
 }

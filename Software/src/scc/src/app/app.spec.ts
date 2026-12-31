@@ -12,14 +12,15 @@ describe('App', () => {
         provideZonelessChangeDetection(),
         SccService,
         {
-          provide: SccEngine3dService, useValue: {
+          provide: SccEngine3dService,
+          useValue: {
             createScene: vi.fn(),
             animate: vi.fn(),
             setTransparent: vi.fn(),
             ngOnDestroy: vi.fn(),
-          }
-        }
-      ]
+          },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -33,14 +34,14 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const compiled = fixture.nativeElement as HTMLElement;
     const labels = Array.from(compiled.querySelectorAll('p'));
-    expect(labels.some(p => p.textContent?.includes('Longitudinal motion:'))).toBe(true);
+    expect(labels.some((p) => p.textContent?.includes('Longitudinal motion:'))).toBe(true);
   });
 
   it('should render "Rotational motion:" label', () => {
     const fixture = TestBed.createComponent(App);
     const compiled = fixture.nativeElement as HTMLElement;
     const labels = Array.from(compiled.querySelectorAll('p'));
-    expect(labels.some(p => p.textContent?.includes('Rotational motion:'))).toBe(true);
+    expect(labels.some((p) => p.textContent?.includes('Rotational motion:'))).toBe(true);
   });
 
   it('should render the longitudinal slider with correct attributes', () => {
