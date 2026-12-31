@@ -8,12 +8,12 @@ import { Component, EventEmitter, Output } from '@angular/core';
   styleUrl: './overlaybutton.css',
 })
 export class Overlaybutton {
-
-  @Output() notify: EventEmitter<OverlaybuttonClickArgs> = new EventEmitter<OverlaybuttonClickArgs>();
+  @Output() notify: EventEmitter<OverlaybuttonClickArgs> =
+    new EventEmitter<OverlaybuttonClickArgs>();
 
   open: boolean = false;
 
-  onButtonClick() : void {
+  onButtonClick(): void {
     this.open = !this.open;
 
     this.notify.emit(new OverlaybuttonClickArgs(this.open));
@@ -21,6 +21,5 @@ export class Overlaybutton {
 }
 
 export class OverlaybuttonClickArgs {
-  constructor(public open: boolean) {
-  }
+  constructor(public open: boolean) {}
 }
