@@ -11,12 +11,12 @@ export class Overlaybutton {
 
   @Output() notify: EventEmitter<OverlaybuttonClickArgs> = new EventEmitter<OverlaybuttonClickArgs>();
 
-  open: boolean = false
+  open: boolean = false;
 
   onButtonClick() : void {
-    this.open = !this.open
+    this.open = !this.open;
 
-    this.notify.emit(new OverlaybuttonClickArgs(this.open))
+    this.notify.emit(new OverlaybuttonClickArgs(this.open));
   }
 }
 
