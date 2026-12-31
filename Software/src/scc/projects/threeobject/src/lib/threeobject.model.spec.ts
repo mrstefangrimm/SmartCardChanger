@@ -6,4 +6,3 @@ describe('ThreeObject', () => {
     expect(new ThreeObject()).toBeTruthy();
   });
 });
-
