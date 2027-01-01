@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Overlaybutton } from './overlaybutton';
 
@@ -8,9 +8,8 @@ describe('Overlaybutton', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Overlaybutton]
-    })
-      .compileComponents();
+      imports: [Overlaybutton],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(Overlaybutton);
     component = fixture.componentInstance;

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, output, signal } from '@angular/core';
 
 @Component({
   selector: 'lib-overlaybutton',
@@ -8,19 +8,17 @@ import { Component, EventEmitter, Output } from '@angular/core';
   styleUrl: './overlaybutton.css',
 })
 export class Overlaybutton {
+  readonly notify = output<OverlaybuttonClickArgs>();
 
-  @Output() notify: EventEmitter<OverlaybuttonClickArgs> = new EventEmitter<OverlaybuttonClickArgs>();
+  readonly open = signal(false);
 
-  open: boolean = false
+  onButtonClick(): void {
+    this.open.update((v) => !v);
 
-  onButtonClick() : void {
-    this.open = !this.open
-
-    this.notify.emit(new OverlaybuttonClickArgs(this.open))
+    this.notify.emit(new OverlaybuttonClickArgs(this.open()));
   }
 }
 
 export class OverlaybuttonClickArgs {
-  constructor(public open: boolean) {
-  }
+  constructor(public open: boolean) {}
 }

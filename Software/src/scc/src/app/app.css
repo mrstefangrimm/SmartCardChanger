@@ -1,36 +1,42 @@
-
 * {
-    box-sizing: border-box;
-  }
+  box-sizing: border-box;
+}
 
-  .content {
-    float: left;
-    width: 80%;
-    border: solid thin gray;
-  }
+.content {
+  float: left;
+  width: 80%;
+  border: solid thin gray;
+}
 
-  .navigation {
-    float: right;
-    width: 20%;
-    height: 20%;
-    text-align: center;
-  }
+#renderCanvas {
+  display: block;
+  max-width: 100%;
+}
 
+.navigation {
+  float: right;
+  width: 20%;
+  height: 20%;
+  text-align: center;
+}
+
+.license {
+  float: left;
+  height: 10%;
+}
+
+.menu-items {
+  background-color: #fff;
+  position: absolute;
+  top: 50px;
+  left: 20px;
+}
+
+@media only screen and (max-width: 620px) {
+  /* For mobile phones: */
+  .content,
+  .navigation,
   .license {
-    float: left;
-    height: 10%;
+    width: 100%;
   }
-
-  .menu-items {
-    background-color: #fff;
-    position: absolute;
-    top: 50px;
-    left: 20px;
-  }
-
-  @media only screen and (max-width: 620px) {
-    /* For mobile phones: */
-   .content, .navigation, .license {
-      width: 100%;
-    }
-  }
+}

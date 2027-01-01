@@ -1,19 +1,17 @@
-import { Observable } from 'rxjs'
-import * as THREE from 'three'
-import { Group, Material, Object3D, Quaternion, Vector3 } from 'three'
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
+import * as THREE from 'three';
+import { Group, Material, Object3D, Quaternion, Vector3 } from 'three';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
 export interface LoadableObject {
-
   /** to object axis from rotation axis.
    * Used for off-axis rotations.
    */
-  origin: Vector3
+  origin: Vector3;
 
   /** to object axis from model origin.
    * Used if the models do not have the same origin.
    */
-  position: Vector3
+  position: Vector3;
 
   /** to worldSpaceDirectionVector [0, 0, 1] from directionVector
    *  @example
@@ -24,41 +22,42 @@ export interface LoadableObject {
    *  z         -y
    * directionVector = [0, -1, 0]
    */
-  directionVector: Vector3
+  directionVector: Vector3;
 
-  material: Material
+  material: Material;
 
-  object: Object3D
+  object: Object3D;
 
-  load(url: string): Observable<Object3D>
-  loadInvisible(url: string): Observable<Object3D>
+  load(url: string): Promise<Object3D>;
+  loadInvisible(url: string): Promise<Object3D>;
 
-  dispose()
+  dispose(): void;
 
-  setLng(lng: number)
-  translate(lng: Vector3)
+  setLng(lng: number): void;
+  translate(lng: Vector3): void;
 
-  setRtn(rtn: number)
-  rotate(rtn: number, axis: Vector3)
+  setRtn(rtn: number): void;
+  rotate(rtn: number, axis: Vector3): void;
 
-  setVisible(show: boolean)
+  setVisible(show: boolean): void;
 
-  setMaterial(mat: Material)
+  setMaterial(mat: Material): void;
 }
 
 export class LoadedObject implements LoadableObject {
+  private readonly worldSpaceDirectionVector: Vector3 = new THREE.Vector3(0, 0, 1);
+  private static readonly sketchUpDirectionVector: Vector3 = new THREE.Vector3(0, -1, 0);
 
-  private readonly worldSpaceDirectionVector: Vector3 = new THREE.Vector3(0, 0, 1)
-  private static readonly sketchUpDirectionVector: Vector3 = new THREE.Vector3(0, -1, 0)
+  origin: Vector3;
+  position: Vector3;
+  directionVector: Vector3;
 
-  origin: Vector3
-  position: Vector3
-  directionVector: Vector3
+  material: Material;
 
-  material: Material
-
-  object: Object3D
-  private objectAsGroup: Group
+  object: Object3D;
+  private objectAsGroup: Group;
+  private readonly scratchQuaternion = new Quaternion();
+  private readonly scratchRotationQuaternion = new Quaternion();
 
   /** Creates a loadable object form a Sketchup model.
    *
@@ -66,8 +65,12 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material in use.
    */
-  static createFromSketchup(origin: Vector3, position: Vector3, material: Material) : LoadableObject {
-    return this.create(origin, this.sketchUpDirectionVector, position, material)
+  static createFromSketchup(
+    origin: Vector3,
+    position: Vector3,
+    material: Material,
+  ): LoadableObject {
+    return this.create(origin, this.sketchUpDirectionVector, position, material);
   }
 
   /** Creates a loadable object form a SCAD model.
@@ -76,8 +79,8 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material in use.
    */
-  static createFromScad(origin: Vector3, position: Vector3, material: Material) : LoadableObject {
-    return this.create(origin, this.sketchUpDirectionVector, position, material)
+  static createFromScad(origin: Vector3, position: Vector3, material: Material): LoadableObject {
+    return this.create(origin, this.sketchUpDirectionVector, position, material);
   }
 
   /** Creates a loadable object.
@@ -87,163 +90,167 @@ export class LoadedObject implements LoadableObject {
    * @param position to object axis from model origin.
    * @param material to be used.
    */
-  static create(origin: Vector3, directionVector: Vector3, position: Vector3, material: Material) : LoadableObject {
+  static create(
+    origin: Vector3,
+    directionVector: Vector3,
+    position: Vector3,
+    material: Material,
+  ): LoadableObject {
     const object = new LoadedObject();
-    object.origin = origin
-    object.directionVector = this.sketchUpDirectionVector
-    object.position = position
-    object.material = material
+    object.origin = origin;
+    object.directionVector = directionVector;
+    object.position = position;
+    object.material = material;
 
-    return object
+    return object;
   }
 
-  static tryAdd(target: LoadableObject): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
-      if (target != null && target.object != null) {
-        console.debug(LoadedObject.name, "tryAdd", "add already loaded")
-        subscriber.next(target.object)
-      }
-      else {
-        subscriber.error()
-      }
-    })
+  static tryAdd(target: LoadableObject): Promise<Object3D> {
+    if (target instanceof LoadedObject && target.object != null) {
+      console.debug(LoadedObject.name, 'tryAdd', 'add already loaded');
+      return Promise.resolve(target.object);
+    }
+    return Promise.reject(new Error('Target object is not loaded.'));
   }
 
-  load(url: string): Observable<Object3D> {
-    return this.loadObject(url, true)
+  load(url: string): Promise<Object3D> {
+    return this.loadObject(url, true);
   }
 
-  loadInvisible(url: string): Observable<Object3D> {
-    return this.loadObject(url, false)
+  loadInvisible(url: string): Promise<Object3D> {
+    return this.loadObject(url, false);
   }
 
-  private loadObject(url: string, show: boolean): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
-      const loader = new OBJLoader()
-      console.info(LoadedObject.name, "load", url)
-      loader.load(url,
-        group => {
-          group.traverse(child => {
+  private loadObject(url: string, show: boolean): Promise<Object3D> {
+    return new Promise<Object3D>((resolve, reject) => {
+      const loader = new OBJLoader();
+      console.info(LoadedObject.name, 'load', url);
+      loader.load(
+        url,
+        (group) => {
+          group.traverse((child) => {
             if (child instanceof THREE.Mesh) {
-              child.material = this.material
+              child.material = this.material;
             }
-          })
+          });
 
-          this.object = group
-          this.object.visible = show
-          this.objectAsGroup = group
+          this.object = group;
+          this.object.visible = show;
+          this.objectAsGroup = group;
 
-          const q = new Quaternion()
-          q.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector)
-          this.object.setRotationFromQuaternion(q)
+          this.scratchQuaternion.setFromUnitVectors(
+            this.directionVector,
+            this.worldSpaceDirectionVector,
+          );
+          this.object.setRotationFromQuaternion(this.scratchQuaternion);
 
-          this.object.translateX(this.origin.x)
-          this.object.translateY(this.origin.y)
-          this.object.translateZ(this.origin.z)
+          this.object.translateX(this.origin.x);
+          this.object.translateY(this.origin.y);
+          this.object.translateZ(this.origin.z);
 
-          this.object.position.set(this.position.x, this.position.y, this.position.z)
+          this.object.position.set(this.position.x, this.position.y, this.position.z);
 
-          subscriber.next(this.object)
+          resolve(this.object);
         },
-        () => { },
-        () => {
-          subscriber.error()
-        })
-    })
+        () => {},
+        (error) => {
+          reject(error);
+        },
+      );
+    });
   }
 
   dispose() {
-    this.material.dispose()
+    this.material?.dispose();
+    this.objectAsGroup?.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry?.dispose();
+      }
+    });
   }
 
   setLng(lng: number) {
-    this.object.position.z = this.position.z + lng
+    if (this.object) {
+      this.object.position.z = this.position.z + lng;
+    }
   }
 
   translate(lng: Vector3) {
-    this.object.position.x = this.position.x + lng.x
-    this.object.position.y = this.position.y + lng.y
-    this.object.position.z = this.position.z + lng.z
+    if (this.object) {
+      this.object.position.x = this.position.x + lng.x;
+      this.object.position.y = this.position.y + lng.y;
+      this.object.position.z = this.position.z + lng.z;
+    }
   }
 
   setRtn(rtn: number) {
-    this.rotate(rtn, this.directionVector)
+    this.rotate(rtn, this.directionVector);
   }
 
   rotate(rtn: number, axis: Vector3) {
-    this.object.translateX(-this.origin.x)
-    this.object.translateY(-this.origin.y)
-    this.object.translateZ(-this.origin.z)
+    if (!this.object) {
+      return;
+    }
+    this.object.translateX(-this.origin.x);
+    this.object.translateY(-this.origin.y);
+    this.object.translateZ(-this.origin.z);
 
-    const q = new Quaternion()
-    q.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector)
+    this.scratchQuaternion.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector);
 
-    const qRtn = new Quaternion()
-    qRtn.setFromAxisAngle(axis, rtn)
-    q.multiply(qRtn)
-    this.object.setRotationFromQuaternion(q)
+    this.scratchRotationQuaternion.setFromAxisAngle(axis, rtn);
+    this.scratchQuaternion.multiply(this.scratchRotationQuaternion);
+    this.object.setRotationFromQuaternion(this.scratchQuaternion);
 
-    this.object.translateX(this.origin.x)
-    this.object.translateY(this.origin.y)
-    this.object.translateZ(this.origin.z)
+    this.object.translateX(this.origin.x);
+    this.object.translateY(this.origin.y);
+    this.object.translateZ(this.origin.z);
   }
 
   setVisible(show: boolean) {
     if (this.object) {
-      this.object.visible = show
+      this.object.visible = show;
     }
   }
 
   setMaterial(mat: Material) {
+    this.material = mat;
     if (this.objectAsGroup) {
-      this.objectAsGroup.traverse(child => {
+      this.objectAsGroup.traverse((child) => {
         if (child instanceof THREE.Mesh) {
-          child.material = mat
+          child.material = mat;
         }
-      })
+      });
     }
   }
 }
 
 export class NotLoadedObject implements LoadableObject {
+  origin: Vector3;
+  directionVector: Vector3;
+  position: Vector3;
+  material: Material;
 
-  origin: Vector3
-  directionVector: Vector3
-  position: Vector3
-  center: Vector3
-  material: Material
+  object: Object3D = new Object3D();
 
-  object: Object3D = new Object3D
-
-  load(url: string): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
-      subscriber.error()
-    })
+  load(_url: string): Promise<Object3D> {
+    return Promise.reject(new Error('Object is not loaded.'));
   }
 
-  loadInvisible(url: string): Observable<Object3D> {
-    return new Observable<Object3D>(subscriber => {
-      subscriber.error()
-    })
+  loadInvisible(_url: string): Promise<Object3D> {
+    return Promise.reject(new Error('Object is not loaded.'));
   }
 
-  dispose() { }
+  dispose() {}
 
-  setLng(lng: number) {
-  }
+  setLng(_lng: number) {}
 
-  translate(value: Vector3) {
-  }
+  translate(_value: Vector3) {}
 
-  setRtn(rtn: number) {
-  }
+  setRtn(_rtn: number) {}
 
-  rotate(rtn: number, axis: Vector3) {
-  }
+  rotate(_rtn: number, _axis: Vector3) {}
 
-  setVisible(show: boolean) {
-  }
+  setVisible(_show: boolean) {}
 
-  setMaterial(mat: Material) {
-  }
+  setMaterial(_mat: Material) {}
 }

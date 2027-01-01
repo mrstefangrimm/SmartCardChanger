@@ -5,22 +5,31 @@ import { SccService } from './scc.service';
 import { SccEngine3dService } from './sccengine3d.service';
 
 describe('App', () => {
+  const engine3dMock = {
+    createScene: vi.fn(),
+    animate: vi.fn(),
+    requestRender: vi.fn(),
+    setTransparent: vi.fn(),
+    ngOnDestroy: vi.fn(),
+  };
+
   beforeEach(async () => {
+    vi.clearAllMocks();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [
-        provideZonelessChangeDetection(),
-        SccService,
-        {
-          provide: SccEngine3dService, useValue: {
-            createScene: vi.fn(),
-            animate: vi.fn(),
-            setTransparent: vi.fn(),
-            ngOnDestroy: vi.fn(),
-          }
-        }
-      ]
-    }).compileComponents();
+      providers: [provideZonelessChangeDetection(), SccService],
+    })
+      .overrideComponent(App, {
+        set: {
+          providers: [
+            {
+              provide: SccEngine3dService,
+              useValue: engine3dMock,
+            },
+          ],
+        },
+      })
+      .compileComponents();
   });
 
   it('should create the app', () => {
@@ -29,18 +38,28 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
+  it('should initialize via ngOnInit and render the navigation slider panel', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(engine3dMock.createScene).toHaveBeenCalledTimes(1);
+    expect(engine3dMock.animate).toHaveBeenCalledTimes(1);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.navigation')).toBeTruthy();
+  });
+
   it('should render "Longitudinal motion:" label', () => {
     const fixture = TestBed.createComponent(App);
     const compiled = fixture.nativeElement as HTMLElement;
     const labels = Array.from(compiled.querySelectorAll('p'));
-    expect(labels.some(p => p.textContent?.includes('Longitudinal motion:'))).toBe(true);
+    expect(labels.some((p) => p.textContent?.includes('Longitudinal motion:'))).toBe(true);
   });
 
   it('should render "Rotational motion:" label', () => {
     const fixture = TestBed.createComponent(App);
     const compiled = fixture.nativeElement as HTMLElement;
     const labels = Array.from(compiled.querySelectorAll('p'));
-    expect(labels.some(p => p.textContent?.includes('Rotational motion:'))).toBe(true);
+    expect(labels.some((p) => p.textContent?.includes('Rotational motion:'))).toBe(true);
   });
 
   it('should render the longitudinal slider with correct attributes', () => {

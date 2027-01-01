@@ -1,174 +1,180 @@
-import * as THREE from 'three'
-import { Vector3 } from 'three'
-import { ElementRef, Injectable, NgZone, OnDestroy } from '@angular/core'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject'
-import { Observable } from 'rxjs'
-//import { useTexture } from '@react-three/fiber'; // Or use TextureLoader
-import { MeshStandardMaterial } from 'three';
+import * as THREE from 'three';
+import { Vector3 } from 'three';
+import { ElementRef, Injectable, NgZone, OnDestroy, inject } from '@angular/core';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject';
 
-@Injectable({providedIn: 'root'})
+@Injectable()
 export class SccEngine3dService implements OnDestroy {
+  private readonly zero: Vector3 = new Vector3(0, 0, 0);
 
-  private readonly zero: Vector3 = new Vector3(0, 0, 0)
+  private renderer: THREE.WebGLRenderer;
+  private camera: THREE.PerspectiveCamera;
+  private scene: THREE.Scene;
+  private controls: OrbitControls;
+  private canvas: HTMLCanvasElement;
+  private resizeObserver: ResizeObserver | null = null;
+  private frameId: number | null = null;
+  private renderScheduled = false;
 
-  private renderer: THREE.WebGLRenderer
-  private camera: THREE.PerspectiveCamera
-  private scene: THREE.Scene
-  private frameId: number = null
+  private readonly onResize = () => this.resize();
+  private readonly onDomContentLoaded = () => this.requestRender();
+  private readonly onControlsChange = () => this.requestRender();
 
-  private meshes = []
+  private meshes: THREE.Object3D[] = [];
+  private groups: { object: LoadableObject; material: THREE.Material }[] = [];
+  private materials: THREE.Material[] = [];
+  private destroyed = false;
 
-  private materialFelt: THREE.Material
-  private materialWhite: THREE.Material
-  private materialAnthracite: THREE.Material
-  private materialSilver: THREE.Material
-  private materialGold: THREE.Material
-  private materialCardboard: THREE.Material
-  private materialWood: THREE.Material
-  private materialXray: THREE.Material
-  private materialGreen: THREE.Material
+  private materialFelt: THREE.Material;
+  private materialWhite: THREE.Material;
+  private materialAnthracite: THREE.Material;
+  private materialSilver: THREE.Material;
+  private materialGold: THREE.Material;
+  private materialCardboard: THREE.Material;
+  private materialWood: THREE.Material;
+  private materialXray: THREE.Material;
+  private materialGreen: THREE.Material;
 
-  private groupStaticWood: LoadableObject
-  private groupStaticSilver: LoadableObject
-  private groupStaticFelt: LoadableObject
-  private groupStaticAnthracite: LoadableObject
+  private groupStaticWood: LoadableObject = new NotLoadedObject();
+  private groupStaticSilver: LoadableObject = new NotLoadedObject();
+  private groupStaticFelt: LoadableObject = new NotLoadedObject();
+  private groupStaticAnthracite: LoadableObject = new NotLoadedObject();
 
-  groupCarriageWood: LoadableObject
-  groupCarriageSilver: LoadableObject
-  groupCarriageAnthracite: LoadableObject
-  groupCarriageGray: LoadableObject
-  groupCarriageGreen: LoadableObject
-  groupCarriageTransparent: LoadableObject
+  groupCarriageWood: LoadableObject = new NotLoadedObject();
+  groupCarriageSilver: LoadableObject = new NotLoadedObject();
+  groupCarriageAnthracite: LoadableObject = new NotLoadedObject();
+  groupCarriageGray: LoadableObject = new NotLoadedObject();
+  groupCarriageGreen: LoadableObject = new NotLoadedObject();
+  groupCarriageTransparent: LoadableObject = new NotLoadedObject();
 
-  groupServoArmWood: LoadableObject
-  groupServoArmSilver: LoadableObject
-  groupServoArmWhite: LoadableObject
+  groupServoArmWood: LoadableObject = new NotLoadedObject();
+  groupServoArmSilver: LoadableObject = new NotLoadedObject();
+  groupServoArmWhite: LoadableObject = new NotLoadedObject();
 
-  groupServoArmExtensionWood: LoadableObject
+  groupServoArmExtensionWood: LoadableObject = new NotLoadedObject();
 
-  groupRotatorWood: LoadableObject
-  groupRotatorSilver: LoadableObject
-  groupRotatorWhite: LoadableObject
-  groupRotatorCardboard: LoadableObject
-  groupRotatorSmartcards: LoadableObject
+  groupRotatorWood: LoadableObject = new NotLoadedObject();
+  groupRotatorSilver: LoadableObject = new NotLoadedObject();
+  groupRotatorWhite: LoadableObject = new NotLoadedObject();
+  groupRotatorCardboard: LoadableObject = new NotLoadedObject();
+  groupRotatorSmartcards: LoadableObject = new NotLoadedObject();
 
-  public constructor(private ngZone: NgZone) {
-    console.info(SccEngine3dService.name, "c'tor")
+  private ngZone = inject(NgZone);
+
+  public constructor() {
+    console.info(SccEngine3dService.name, "c'tor");
   }
 
   ngOnDestroy() {
-    console.info(SccEngine3dService.name, "ngOnDestroy")
+    console.info(SccEngine3dService.name, 'ngOnDestroy');
+    this.destroyed = true;
     if (this.frameId != null) {
-      cancelAnimationFrame(this.frameId)
+      cancelAnimationFrame(this.frameId);
     }
-    this.frameId = null
-    this.meshes.forEach(m => this.scene.remove(m))
-    this.materialFelt.dispose()
-    this.materialWhite.dispose()
-    this.materialAnthracite.dispose()
-    this.materialSilver.dispose()
-    this.materialGold.dispose()
-    this.materialCardboard.dispose()
-    this.materialWood.dispose()
-    this.materialXray.dispose()
-    this.materialGreen.dispose()
-    this.groupStaticWood.dispose()
-    this.groupStaticSilver.dispose()
-    this.groupStaticFelt.dispose()
-    this.groupStaticAnthracite.dispose()
-    this.groupCarriageWood.dispose()
-    this.groupCarriageSilver.dispose()
-    this.groupCarriageAnthracite.dispose()
-    this.groupCarriageGray.dispose()
-    this.groupCarriageGreen.dispose()
-    this.groupCarriageTransparent.dispose()
-    this.groupServoArmWood.dispose()
-    this.groupServoArmSilver.dispose()
-    this.groupServoArmWhite.dispose()
-    this.groupServoArmExtensionWood.dispose()
-    this.groupRotatorWood.dispose()
-    this.groupRotatorSilver.dispose()
-    this.groupRotatorWhite.dispose()
-    this.groupRotatorCardboard.dispose()
-    this.groupRotatorSmartcards.dispose()
+    this.frameId = null;
+    this.renderScheduled = false;
+    window.removeEventListener('DOMContentLoaded', this.onDomContentLoaded);
+    window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.controls?.removeEventListener('change', this.onControlsChange);
+    this.controls?.dispose();
+    this.meshes.forEach((m) => {
+      m.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry?.dispose();
+        }
+      });
+      this.scene?.remove(m);
+    });
+    this.meshes = [];
+    this.groups = [];
+    this.materials.forEach((m) => m.dispose());
+    this.materials = [];
+    this.renderer?.dispose();
   }
 
   createScene(canvas: ElementRef<HTMLCanvasElement>, width: number, height: number) {
-    console.info(SccEngine3dService.name, "createScene")
+    console.info(SccEngine3dService.name, 'createScene');
+    this.destroyed = false;
 
-    const w = width
-    const h = height
-    console.debug(w, h)
+    this.canvas = canvas.nativeElement;
+    const containerWidth = this.canvas.parentElement?.clientWidth;
+    const w = containerWidth && containerWidth > 0 ? containerWidth : width;
+    const h = height;
+    console.debug(w, h);
 
     this.renderer = new THREE.WebGLRenderer({
-      canvas: canvas.nativeElement,
-      alpha: true,     // transparent background
+      canvas: this.canvas,
+      alpha: true, // transparent background
       antialias: true, // smooth edges
     });
-    this.renderer.setSize(w, h)
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h);
 
     // create the scene
-    this.scene = new THREE.Scene()
+    this.scene = new THREE.Scene();
 
     // var axesHelper = new THREE.AxesHelper(50);
     // this.scene.add( axesHelper );
 
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 1500)
-    this.camera.position.set(-400, 250, 300)
-    this.scene.add(this.camera)
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 1500);
+    this.camera.position.set(-400, 250, 300);
+    this.scene.add(this.camera);
 
-    const controls = new OrbitControls(this.camera, this.renderer.domElement)
-    controls.minDistance = 50
-    controls.maxDistance = 1000
-    controls.target = new Vector3(22.5, 57.5 , -70)
-    controls.update()
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.minDistance = 50;
+    this.controls.maxDistance = 1000;
+    this.controls.target = new Vector3(22.5, 57.5, -70);
+    this.controls.update();
+    this.controls.addEventListener('change', this.onControlsChange);
 
     // const light = new THREE.PointLight(0xffffff, 10, 0, 0)
     // light.position.set(300, -700, 0)
     // this.scene.add(light)
 
-    const light2 = new THREE.PointLight(0xffffff, 10, 0, 0)
-    light2.position.set(0, 500, 300)
-    this.scene.add(light2)
+    const light2 = new THREE.PointLight(0xffffff, 10, 0, 0);
+    light2.position.set(0, 500, 300);
+    this.scene.add(light2);
 
     const hemiLight = new THREE.HemisphereLight();
     this.scene.add(hemiLight);
 
     this.materialFelt = new THREE.MeshStandardMaterial({
-      color: 0xEDEDED,
+      color: 0xededed,
       roughness: 0.5,
       metalness: 0,
-    })
+    });
     this.materialWhite = new THREE.MeshStandardMaterial({
-      color: 0xFFFFFF,
+      color: 0xffffff,
       metalness: 0,
-    })
+    });
     this.materialAnthracite = new THREE.MeshStandardMaterial({
-      color: 0x383E42,
+      color: 0x383e42,
       roughness: 0.5,
       metalness: 0,
-    })
+    });
     this.materialSilver = new THREE.MeshStandardMaterial({
-      color: 0xAAA9AD,
+      color: 0xaaa9ad,
       roughness: 0.5,
       metalness: 1.0,
-    })
+    });
     this.materialGold = new THREE.MeshStandardMaterial({
-      color: 0xFFD700,
+      color: 0xffd700,
       roughness: 0.5,
       metalness: 1.0,
-    })
+    });
     this.materialCardboard = new THREE.MeshStandardMaterial({
-      color: 0xDCDCDC,
+      color: 0xdcdcdc,
       roughness: 0.5,
       metalness: 1.0,
-    })
+    });
     this.materialGreen = new THREE.MeshStandardMaterial({
-      color: 0x00FF00,
+      color: 0x00ff00,
       roughness: 0.5,
       metalness: 1.0,
-    })
+    });
     // const map = new THREE.TextureLoader().load('assets/wood.png')
     // const wood = new THREE.SpriteMaterial({ map: map, color: 0xffffff })
 
@@ -184,12 +190,12 @@ export class SccEngine3dService implements OnDestroy {
     // });
 
     this.materialWood = new THREE.MeshStandardMaterial({
-      color: 0xBA8C63,
+      color: 0xba8c63,
       roughness: 1.4,
       metalness: 0,
-    })
+    });
     this.materialXray = new THREE.MeshPhysicalMaterial({
-      color: 0xAAAAAA,
+      color: 0xaaaaaa,
       metalness: 0,
       roughness: 0,
       alphaTest: 0.5,
@@ -197,208 +203,266 @@ export class SccEngine3dService implements OnDestroy {
       transmission: 0.6,
       opacity: 0.5,
       transparent: true,
-    })
+    });
+    this.materials = [
+      this.materialFelt,
+      this.materialWhite,
+      this.materialAnthracite,
+      this.materialSilver,
+      this.materialGold,
+      this.materialCardboard,
+      this.materialGreen,
+      this.materialWood,
+      this.materialXray,
+    ];
+    this.groups = [];
 
-    this.loadAndAdd(this.zero, this.materialWood, 'assets/SCC-VirmsGroupStaticWood.obj').subscribe({
-      next: obj => this.groupStaticWood = obj
-    })
-    this.loadAndAdd(this.zero, this.materialSilver, 'assets/SCC-VirmsGroupStaticSilver.obj').subscribe({
-      next: obj => this.groupStaticSilver = obj
-    })
-    this.loadAndAdd(this.zero, this.materialFelt, 'assets/SCC-VirmsGroupStaticFelt.obj').subscribe({
-      next: obj => this.groupStaticFelt = obj
-    })
-    this.loadAndAdd(this.zero, this.materialAnthracite, 'assets/SCC-VirmsGroupStaticAnthracite.obj').subscribe({
-      next: obj => this.groupStaticAnthracite = obj
-    })
-    this.loadAndAdd(this.zero, this.materialWood, 'assets/SCC-VirmsGroupCarriageWood.obj').subscribe({
-      next: obj => this.groupCarriageWood = obj
-    })
-    this.loadAndAdd(this.zero, this.materialSilver, 'assets/SCC-VirmsGroupCarriageSilver.obj').subscribe({
-      next: obj => this.groupCarriageSilver = obj
-    })
-    this.loadAndAdd(this.zero, this.materialAnthracite, 'assets/SCC-VirmsGroupCarriageAnthracite.obj').subscribe({
-      next: obj => this.groupCarriageAnthracite = obj
-    })
-    this.loadInvisibleAndAdd(this.zero, this.materialCardboard, 'assets/SCC-VirmsGroupCarriageGray.obj').subscribe({
-      next: obj => this.groupCarriageGray = obj
-    })
-    this.loadInvisibleAndAdd(this.zero, this.materialGreen, 'assets/SCC-VirmsGroupCarriageGreen.obj').subscribe({
-      next: obj => this.groupCarriageGreen = obj
-    })
-    this.loadInvisibleAndAdd(this.zero, this.materialXray, 'assets/SCC-VirmsGroupCarriageTransparent.obj').subscribe({
-      next: obj => this.groupCarriageTransparent = obj
-    })
-    this.loadAndAdd(new Vector3(-69.8, -70, 0), this.materialWood, 'assets/SCC-VirmsGroupServoArmWood.obj').subscribe({
-      next: obj => this.groupServoArmWood = obj
-    })
-    this.loadAndAdd(new Vector3(-69.8, -70, 0), this.materialSilver, 'assets/SCC-VirmsGroupServoArmSilver.obj').subscribe({
-      next: obj => this.groupServoArmSilver = obj
-    })
-    this.loadAndAdd(new Vector3(-69.8, -70, 0), this.materialWhite, 'assets/SCC-VirmsGroupServoArmWhite.obj').subscribe({
-      next: obj => this.groupServoArmWhite = obj
-    })
-    this.loadAndAddWithModelOffset(new Vector3(0, 0, 0), new Vector3(265, 17.7, -70), this.materialWood, 'assets/SCC-VirmsGroupServoArmExtensionWood.obj').subscribe({
-      next: obj => this.groupServoArmExtensionWood = obj
-    })
-    this.loadAndAdd(new Vector3(-22.5, -70, 0), this.materialWood, 'assets/SCC-VirmsGroupRotatorWood.obj').subscribe({
-      next: obj => this.groupRotatorWood = obj
-    })
-    this.loadAndAdd(new Vector3(-22.5, -70, 0), this.materialSilver, 'assets/SCC-VirmsGroupRotatorSilver.obj').subscribe({
-      next: obj => this.groupRotatorSilver = obj
-    })
-    this.loadAndAdd(new Vector3(-22.5, -70, 0), this.materialWhite, 'assets/SCC-VirmsGroupRotatorWhite.obj').subscribe({
-      next: obj => this.groupRotatorWhite = obj
-    })
-    this.loadAndAdd(new Vector3(-22.5, -70, 0), this.materialCardboard, 'assets/SCC-VirmsGroupRotatorCardboard.obj').subscribe({
-      next: obj => this.groupRotatorCardboard = obj
-    })
-    this.loadInvisibleAndAdd(new Vector3(-22.5, -70, 0), this.materialGold, 'assets/SCC-VirmsGroupRotatorSmartcards.obj').subscribe({
-      next: obj => this.groupRotatorSmartcards = obj
-    })
+    const servoArmOrigin = new Vector3(-69.8, -70, 0);
+    const rotatorOrigin = new Vector3(-22.5, -70, 0);
+
+    const groupConfigs: {
+      origin: Vector3;
+      position?: Vector3;
+      material: THREE.Material;
+      asset: string;
+      visible: boolean;
+      assign: (obj: LoadableObject) => void;
+    }[] = [
+      {
+        origin: this.zero,
+        material: this.materialWood,
+        asset: 'assets/SCC-VirmsGroupStaticWood.obj',
+        visible: true,
+        assign: (obj) => (this.groupStaticWood = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialSilver,
+        asset: 'assets/SCC-VirmsGroupStaticSilver.obj',
+        visible: true,
+        assign: (obj) => (this.groupStaticSilver = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialFelt,
+        asset: 'assets/SCC-VirmsGroupStaticFelt.obj',
+        visible: true,
+        assign: (obj) => (this.groupStaticFelt = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialAnthracite,
+        asset: 'assets/SCC-VirmsGroupStaticAnthracite.obj',
+        visible: true,
+        assign: (obj) => (this.groupStaticAnthracite = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialWood,
+        asset: 'assets/SCC-VirmsGroupCarriageWood.obj',
+        visible: true,
+        assign: (obj) => (this.groupCarriageWood = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialSilver,
+        asset: 'assets/SCC-VirmsGroupCarriageSilver.obj',
+        visible: true,
+        assign: (obj) => (this.groupCarriageSilver = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialAnthracite,
+        asset: 'assets/SCC-VirmsGroupCarriageAnthracite.obj',
+        visible: true,
+        assign: (obj) => (this.groupCarriageAnthracite = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialCardboard,
+        asset: 'assets/SCC-VirmsGroupCarriageGray.obj',
+        visible: false,
+        assign: (obj) => (this.groupCarriageGray = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialGreen,
+        asset: 'assets/SCC-VirmsGroupCarriageGreen.obj',
+        visible: false,
+        assign: (obj) => (this.groupCarriageGreen = obj),
+      },
+      {
+        origin: this.zero,
+        material: this.materialXray,
+        asset: 'assets/SCC-VirmsGroupCarriageTransparent.obj',
+        visible: false,
+        assign: (obj) => (this.groupCarriageTransparent = obj),
+      },
+      {
+        origin: servoArmOrigin,
+        material: this.materialWood,
+        asset: 'assets/SCC-VirmsGroupServoArmWood.obj',
+        visible: true,
+        assign: (obj) => (this.groupServoArmWood = obj),
+      },
+      {
+        origin: servoArmOrigin,
+        material: this.materialSilver,
+        asset: 'assets/SCC-VirmsGroupServoArmSilver.obj',
+        visible: true,
+        assign: (obj) => (this.groupServoArmSilver = obj),
+      },
+      {
+        origin: servoArmOrigin,
+        material: this.materialWhite,
+        asset: 'assets/SCC-VirmsGroupServoArmWhite.obj',
+        visible: true,
+        assign: (obj) => (this.groupServoArmWhite = obj),
+      },
+      {
+        origin: this.zero,
+        position: new Vector3(265, 17.7, -70),
+        material: this.materialWood,
+        asset: 'assets/SCC-VirmsGroupServoArmExtensionWood.obj',
+        visible: true,
+        assign: (obj) => (this.groupServoArmExtensionWood = obj),
+      },
+      {
+        origin: rotatorOrigin,
+        material: this.materialWood,
+        asset: 'assets/SCC-VirmsGroupRotatorWood.obj',
+        visible: true,
+        assign: (obj) => (this.groupRotatorWood = obj),
+      },
+      {
+        origin: rotatorOrigin,
+        material: this.materialSilver,
+        asset: 'assets/SCC-VirmsGroupRotatorSilver.obj',
+        visible: true,
+        assign: (obj) => (this.groupRotatorSilver = obj),
+      },
+      {
+        origin: rotatorOrigin,
+        material: this.materialWhite,
+        asset: 'assets/SCC-VirmsGroupRotatorWhite.obj',
+        visible: true,
+        assign: (obj) => (this.groupRotatorWhite = obj),
+      },
+      {
+        origin: rotatorOrigin,
+        material: this.materialCardboard,
+        asset: 'assets/SCC-VirmsGroupRotatorCardboard.obj',
+        visible: true,
+        assign: (obj) => (this.groupRotatorCardboard = obj),
+      },
+      {
+        origin: rotatorOrigin,
+        material: this.materialGold,
+        asset: 'assets/SCC-VirmsGroupRotatorSmartcards.obj',
+        visible: false,
+        assign: (obj) => (this.groupRotatorSmartcards = obj),
+      },
+    ];
+
+    for (const cfg of groupConfigs) {
+      this.loadGroup(
+        cfg.origin,
+        cfg.position ?? this.zero,
+        cfg.material,
+        cfg.asset,
+        cfg.visible,
+        cfg.assign,
+      );
+    }
   }
 
-  private loadInvisibleAndAdd(origin: Vector3, material: THREE.Material, asset: string) : Observable<LoadableObject> {
-    return new Observable<LoadableObject>(subscriber => {
-      const model = LoadedObject.createFromSketchup(origin, this.zero, material);
-      model.loadInvisible(asset).subscribe({
-        next: object3d => {
-          this.scene.add(object3d)
-          subscriber.next(model)
-        },
-        error: () => {
-          console.warn(SccEngine3dService.name, "loadInvisibleAndAdd", asset, "not shown.")
-          subscriber.next(new NotLoadedObject())
-        }
-      })
-    })
-  }
-
-  private loadAndAdd(origin: Vector3, material: THREE.Material, asset: string) : Observable<LoadableObject> {
-    return new Observable<LoadableObject>(subscriber => {
-      const model = LoadedObject.createFromSketchup(origin, this.zero, material);
-      model.load(asset).subscribe({
-        next: object3d => {
-          this.scene.add(object3d)
-          subscriber.next(model)
-        },
-        error: () => {
-          console.warn(SccEngine3dService.name, "loadAndAdd", asset, "not shown.")
-          subscriber.next(new NotLoadedObject())
-        }
-      })
-    })
-  }
-
-  private loadAndAddWithModelOffset(origin: Vector3, position: Vector3, material: THREE.Material, asset: string) : Observable<LoadableObject> {
-    return new Observable<LoadableObject>(subscriber => {
-      const model = LoadedObject.createFromSketchup(origin, position, material);
-      model.load(asset).subscribe({
-        next: object3d => {
-          this.scene.add(object3d)
-          subscriber.next(model)
-        },
-        error: () => {
-          console.warn(SccEngine3dService.name, "loadAndAddWithModelOffset", asset, "not shown.")
-          subscriber.next(new NotLoadedObject())
-        }
-      })
-    })
+  private async loadGroup(
+    origin: Vector3,
+    position: Vector3,
+    material: THREE.Material,
+    asset: string,
+    visible: boolean,
+    assign: (obj: LoadableObject) => void,
+  ): Promise<void> {
+    const model = LoadedObject.createFromSketchup(origin, position, material);
+    try {
+      const object3d = await (visible ? model.load(asset) : model.loadInvisible(asset));
+      if (this.destroyed) {
+        model.dispose();
+        return;
+      }
+      this.meshes.push(object3d);
+      this.scene.add(object3d);
+      assign(model);
+      this.groups.push({ object: model, material });
+      this.requestRender();
+    } catch {
+      console.warn(SccEngine3dService.name, 'loadGroup', asset, 'not shown.');
+      assign(new NotLoadedObject());
+    }
   }
 
   animate() {
-    console.debug(SccEngine3dService.name, "animate")
+    console.debug(SccEngine3dService.name, 'animate');
 
     // Run outside angular zones, because it could trigger heavy changeDetection cycles.
     this.ngZone.runOutsideAngular(() => {
       if (document.readyState !== 'loading') {
-        this.render()
+        this.requestRender();
+      } else {
+        window.addEventListener('DOMContentLoaded', this.onDomContentLoaded);
       }
-      else {
-        window.addEventListener('DOMContentLoaded', () => {
-          this.render()
-        })
+      if (typeof ResizeObserver !== 'undefined' && this.canvas?.parentElement) {
+        this.resizeObserver = new ResizeObserver(() => this.resize());
+        this.resizeObserver.observe(this.canvas.parentElement);
       }
-      window.addEventListener('resize', () => {
-        this.resize()
-      })
-    })
+      window.addEventListener('resize', this.onResize);
+    });
   }
 
-  private render() {
-    this.frameId = requestAnimationFrame(() => {
-      this.render()
-    })
-    this.renderer.render(this.scene, this.camera)
+  requestRender() {
+    if (this.renderScheduled || !this.renderer || !this.scene || !this.camera) {
+      return;
+    }
+    this.renderScheduled = true;
+    this.ngZone.runOutsideAngular(() => {
+      this.frameId = requestAnimationFrame(() => {
+        this.renderScheduled = false;
+        this.frameId = null;
+        this.renderer.render(this.scene, this.camera);
+      });
+    });
   }
 
   private resize() {
-    const size = SccEngine3dService.calcContentSize()
+    const fallback = SccEngine3dService.calcContentSize();
+    const containerWidth = this.canvas?.parentElement?.clientWidth;
+    const w = containerWidth && containerWidth > 0 ? containerWidth : fallback.width;
+    const h = fallback.height;
 
-    this.camera.aspect = size.width / size.height
-    this.camera.updateProjectionMatrix()
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
 
-    this.renderer.setSize(size.width, size.height)
+    this.renderer.setSize(w, h);
+    this.requestRender();
   }
 
-  static calcContentSize() : {width: number; height: number} {
+  static calcContentSize(): { width: number; height: number } {
+    const sideNavWidth = window.innerWidth > 620 ? window.innerWidth * 0.2 + 14 : 18;
+    const contentWidth = window.innerWidth - sideNavWidth;
 
-    const sideNavWidth = window.innerWidth > 620
-                         ? window.innerWidth * 0.2 + 14
-                         : 18
-    const contentWidth = window.innerWidth - sideNavWidth
+    const footerHeight =
+      window.innerWidth > 620 ? window.innerHeight * 0.1 : window.innerHeight * 0.3;
+    const contentHeight = window.innerHeight - footerHeight;
 
-    const footerHeight = window.innerWidth > 620
-                         ? window.innerHeight * 0.1
-                         :  window.innerHeight * 0.3
-    const contentHeight = window.innerHeight - footerHeight
-
-    return { width: contentWidth, height: contentHeight}
+    return { width: contentWidth, height: contentHeight };
   }
 
   setTransparent(transparent: boolean) {
-    console.info(SccEngine3dService.name, "setTransparent", transparent)
-    if (transparent) {
-      this.groupStaticWood.setMaterial(this.materialXray)
-      this.groupStaticSilver.setMaterial(this.materialXray)
-      this.groupStaticFelt.setMaterial(this.materialXray)
-      this.groupStaticAnthracite.setMaterial(this.materialXray)
-      this.groupCarriageWood.setMaterial(this.materialXray)
-      this.groupCarriageSilver.setMaterial(this.materialXray)
-      this.groupCarriageAnthracite.setMaterial(this.materialXray)
-      this.groupCarriageGray.setMaterial(this.materialXray)
-      this.groupCarriageGreen.setMaterial(this.materialXray)
-      this.groupCarriageTransparent.setMaterial(this.materialXray)
-      this.groupServoArmWood.setMaterial(this.materialXray)
-      this.groupServoArmSilver.setMaterial(this.materialXray)
-      this.groupServoArmWhite.setMaterial(this.materialXray)
-      this.groupServoArmExtensionWood.setMaterial(this.materialXray)
-      this.groupRotatorWood.setMaterial(this.materialXray)
-      this.groupRotatorSilver.setMaterial(this.materialXray)
-      this.groupRotatorWhite.setMaterial(this.materialXray)
-      this.groupRotatorCardboard.setMaterial(this.materialXray)
-      this.groupRotatorSmartcards.setMaterial(this.materialXray)
+    console.info(SccEngine3dService.name, 'setTransparent', transparent);
+    for (const { object, material } of this.groups) {
+      object.setMaterial(transparent ? this.materialXray : material);
     }
-    else {
-      this.groupStaticWood.setMaterial(this.materialWood)
-      this.groupStaticSilver.setMaterial(this.materialSilver)
-      this.groupStaticFelt.setMaterial(this.materialFelt)
-      this.groupStaticAnthracite.setMaterial(this.materialAnthracite)
-      this.groupCarriageWood.setMaterial(this.materialWood)
-      this.groupCarriageSilver.setMaterial(this.materialSilver)
-      this.groupCarriageAnthracite.setMaterial(this.materialAnthracite)
-      this.groupCarriageGray.setMaterial(this.materialCardboard)
-      this.groupCarriageGreen.setMaterial(this.materialGreen)
-      this.groupCarriageTransparent.setMaterial(this.materialXray)
-      this.groupServoArmWood.setMaterial(this.materialWood)
-      this.groupServoArmSilver.setMaterial(this.materialSilver)
-      this.groupServoArmWhite.setMaterial(this.materialWhite)
-      this.groupServoArmExtensionWood.setMaterial(this.materialWood)
-      this.groupRotatorWood.setMaterial(this.materialWood)
-      this.groupRotatorSilver.setMaterial(this.materialSilver)
-      this.groupRotatorWhite.setMaterial(this.materialWhite)
-      this.groupRotatorCardboard.setMaterial(this.materialCardboard)
-      this.groupRotatorSmartcards.setMaterial(this.materialGold)
-    }
+    this.requestRender();
   }
 }
