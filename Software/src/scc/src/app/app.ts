@@ -53,7 +53,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onLngChanged(event: HTMLInputElement) {
-    console.debug('onLngChanged', event.valueAsNumber);
+    // console.debug('onLngChanged', event.valueAsNumber);
 
     const alpha = (event.valueAsNumber / 180) * Math.PI;
     const rtnServoArm = alpha - Math.PI;
@@ -71,24 +71,24 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
     const lng = b - a - c;
 
-    console.debug(
-      'alpha',
-      alpha,
-      'rtnServoArm',
-      rtnServoArm,
-      'x',
-      x,
-      'y',
-      y,
-      'c',
-      c,
-      'beta',
-      beta,
-      'lng',
-      lng,
-      'b',
-      b,
-    );
+    // console.debug(
+    //   'alpha',
+    //   alpha,
+    //   'rtnServoArm',
+    //   rtnServoArm,
+    //   'x',
+    //   x,
+    //   'y',
+    //   y,
+    //   'c',
+    //   c,
+    //   'beta',
+    //   beta,
+    //   'lng',
+    //   lng,
+    //   'b',
+    //   b,
+    // );
 
     this.engine3d.groupCarriageWood.translate(new Vector3(lng, 0, 0));
     this.engine3d.groupCarriageSilver.translate(new Vector3(lng, 0, 0));
@@ -108,7 +108,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onRtnChanged(event: HTMLInputElement) {
-    console.debug('onRtnChanged', event.valueAsNumber);
+    // console.debug('onRtnChanged', event.valueAsNumber);
 
     const rtn = ((event.valueAsNumber - 90) / 180) * Math.PI;
     const axis = new Vector3(0, 0, 1);
