@@ -47,6 +47,7 @@ describe('Loadedobject', () => {
     await expect(LoadedObject.tryAdd(unloaded)).rejects.toBeInstanceOf(Error);
 
     const notLoaded = new NotLoadedObject();
+    await expect(LoadedObject.tryAdd(notLoaded)).rejects.toThrow(Error);
     await expect(notLoaded.load('missing.obj')).rejects.toBeInstanceOf(Error);
   });
 });

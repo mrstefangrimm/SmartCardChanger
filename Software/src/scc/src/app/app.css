@@ -8,6 +8,11 @@
   border: solid thin gray;
 }
 
+#renderCanvas {
+  display: block;
+  max-width: 100%;
+}
+
 .navigation {
   float: right;
   width: 20%;

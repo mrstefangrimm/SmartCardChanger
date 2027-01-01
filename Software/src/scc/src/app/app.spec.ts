@@ -5,7 +5,16 @@ import { SccService } from './scc.service';
 import { SccEngine3dService } from './sccengine3d.service';
 
 describe('App', () => {
+  const engine3dMock = {
+    createScene: vi.fn(),
+    animate: vi.fn(),
+    requestRender: vi.fn(),
+    setTransparent: vi.fn(),
+    ngOnDestroy: vi.fn(),
+  };
+
   beforeEach(async () => {
+    vi.clearAllMocks();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideZonelessChangeDetection(), SccService],
@@ -15,13 +24,7 @@ describe('App', () => {
           providers: [
             {
               provide: SccEngine3dService,
-              useValue: {
-                createScene: vi.fn(),
-                animate: vi.fn(),
-                requestRender: vi.fn(),
-                setTransparent: vi.fn(),
-                ngOnDestroy: vi.fn(),
-              },
+              useValue: engine3dMock,
             },
           ],
         },
@@ -33,6 +36,16 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+  });
+
+  it('should initialize via ngOnInit and render the navigation slider panel', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(engine3dMock.createScene).toHaveBeenCalledTimes(1);
+    expect(engine3dMock.animate).toHaveBeenCalledTimes(1);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.navigation')).toBeTruthy();
   });
 
   it('should render "Longitudinal motion:" label', () => {

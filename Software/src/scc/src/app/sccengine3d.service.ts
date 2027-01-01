@@ -100,7 +100,8 @@ export class SccEngine3dService implements OnDestroy {
     this.destroyed = false;
 
     this.canvas = canvas.nativeElement;
-    const w = width;
+    const containerWidth = this.canvas.parentElement?.clientWidth;
+    const w = containerWidth && containerWidth > 0 ? containerWidth : width;
     const h = height;
     console.debug(w, h);
 

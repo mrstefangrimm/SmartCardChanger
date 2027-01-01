@@ -106,7 +106,7 @@ export class LoadedObject implements LoadableObject {
   }
 
   static tryAdd(target: LoadableObject): Promise<Object3D> {
-    if (target != null && target.object != null) {
+    if (target instanceof LoadedObject && target.object != null) {
       console.debug(LoadedObject.name, 'tryAdd', 'add already loaded');
       return Promise.resolve(target.object);
     }
