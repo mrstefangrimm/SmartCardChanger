@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LoadableObject, LoadedObject, NotLoadedObject } from 'threeobject';
 import { Subscription } from 'rxjs';
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class SccEngine3dService implements OnDestroy {
   private readonly zero: Vector3 = new Vector3(0, 0, 0);
 

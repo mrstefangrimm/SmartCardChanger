@@ -18,6 +18,7 @@ import { Overlaybutton, OverlaybuttonClickArgs } from 'overlaybutton';
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet, Overlaybutton],
+  providers: [SccEngine3dService],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
@@ -49,7 +50,6 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy(): void {
     console.info(App.name, 'ngOnDestroy');
-    this.engine3d.ngOnDestroy();
   }
 
   onLngChanged(event: HTMLInputElement) {

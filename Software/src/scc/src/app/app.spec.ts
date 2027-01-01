@@ -8,20 +8,24 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [
-        provideZonelessChangeDetection(),
-        SccService,
-        {
-          provide: SccEngine3dService,
-          useValue: {
-            createScene: vi.fn(),
-            animate: vi.fn(),
-            setTransparent: vi.fn(),
-            ngOnDestroy: vi.fn(),
-          },
+      providers: [provideZonelessChangeDetection(), SccService],
+    })
+      .overrideComponent(App, {
+        set: {
+          providers: [
+            {
+              provide: SccEngine3dService,
+              useValue: {
+                createScene: vi.fn(),
+                animate: vi.fn(),
+                setTransparent: vi.fn(),
+                ngOnDestroy: vi.fn(),
+              },
+            },
+          ],
         },
-      ],
-    }).compileComponents();
+      })
+      .compileComponents();
   });
 
   it('should create the app', () => {
