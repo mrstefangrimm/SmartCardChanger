@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ViewChild,
+  viewChild,
   ElementRef,
   OnInit,
   OnDestroy,
@@ -24,8 +24,8 @@ import { Overlaybutton, OverlaybuttonClickArgs } from 'overlaybutton';
   styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy, AfterViewInit {
-  @ViewChild('rendererCanvas', { static: true })
-  rendererCanvas: ElementRef<HTMLCanvasElement>;
+  private readonly rendererCanvas =
+    viewChild.required<ElementRef<HTMLCanvasElement>>('rendererCanvas');
 
   context = inject(SccService);
   private readonly engine3d = inject(SccEngine3dService);
@@ -40,7 +40,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     console.debug(App.name, window.innerWidth, window.innerHeight);
 
     const size = SccEngine3dService.calcContentSize();
-    this.engine3d.createScene(this.rendererCanvas, size.width, size.height);
+    this.engine3d.createScene(this.rendererCanvas(), size.width, size.height);
     this.engine3d.animate();
   }
 
