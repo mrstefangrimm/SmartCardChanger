@@ -57,6 +57,8 @@ export class LoadedObject implements LoadableObject {
 
   object: Object3D;
   private objectAsGroup: Group;
+  private readonly scratchQuaternion = new Quaternion();
+  private readonly scratchRotationQuaternion = new Quaternion();
 
   /** Creates a loadable object form a Sketchup model.
    *
@@ -111,7 +113,7 @@ export class LoadedObject implements LoadableObject {
         subscriber.next(target.object);
         subscriber.complete();
       } else {
-        subscriber.error();
+        subscriber.error(new Error('Target object is not loaded.'));
       }
     });
   }
@@ -141,9 +143,11 @@ export class LoadedObject implements LoadableObject {
           this.object.visible = show;
           this.objectAsGroup = group;
 
-          const q = new Quaternion();
-          q.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector);
-          this.object.setRotationFromQuaternion(q);
+          this.scratchQuaternion.setFromUnitVectors(
+            this.directionVector,
+            this.worldSpaceDirectionVector,
+          );
+          this.object.setRotationFromQuaternion(this.scratchQuaternion);
 
           this.object.translateX(this.origin.x);
           this.object.translateY(this.origin.y);
@@ -155,8 +159,8 @@ export class LoadedObject implements LoadableObject {
           subscriber.complete();
         },
         () => {},
-        () => {
-          subscriber.error();
+        (error) => {
+          subscriber.error(error);
         },
       );
     });
@@ -197,13 +201,14 @@ export class LoadedObject implements LoadableObject {
     this.object.translateY(-this.origin.y);
     this.object.translateZ(-this.origin.z);
 
-    const q = new Quaternion();
-    q.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector);
+    this.scratchQuaternion.setFromUnitVectors(
+      this.directionVector,
+      this.worldSpaceDirectionVector,
+    );
 
-    const qRtn = new Quaternion();
-    qRtn.setFromAxisAngle(axis, rtn);
-    q.multiply(qRtn);
-    this.object.setRotationFromQuaternion(q);
+    this.scratchRotationQuaternion.setFromAxisAngle(axis, rtn);
+    this.scratchQuaternion.multiply(this.scratchRotationQuaternion);
+    this.object.setRotationFromQuaternion(this.scratchQuaternion);
 
     this.object.translateX(this.origin.x);
     this.object.translateY(this.origin.y);
@@ -217,6 +222,7 @@ export class LoadedObject implements LoadableObject {
   }
 
   setMaterial(mat: Material) {
+    this.material = mat;
     if (this.objectAsGroup) {
       this.objectAsGroup.traverse((child) => {
         if (child instanceof THREE.Mesh) {
@@ -238,13 +244,13 @@ export class NotLoadedObject implements LoadableObject {
 
   load(_url: string): Observable<Object3D> {
     return new Observable<Object3D>((subscriber) => {
-      subscriber.error();
+      subscriber.error(new Error('Object is not loaded.'));
     });
   }
 
   loadInvisible(_url: string): Observable<Object3D> {
     return new Observable<Object3D>((subscriber) => {
-      subscriber.error();
+      subscriber.error(new Error('Object is not loaded.'));
     });
   }
 

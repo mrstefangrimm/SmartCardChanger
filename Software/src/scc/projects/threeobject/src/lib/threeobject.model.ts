@@ -23,6 +23,7 @@ export class ThreeObject {
       this.object.translateZ(this.fromWorldToLocalOrigin.z + this.position.z);
 
       subscriber.next(this.object);
+      subscriber.complete();
     });
   }
 
