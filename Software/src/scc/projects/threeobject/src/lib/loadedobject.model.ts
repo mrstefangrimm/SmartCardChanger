@@ -228,7 +228,6 @@ export class NotLoadedObject implements LoadableObject {
   origin: Vector3;
   directionVector: Vector3;
   position: Vector3;
-  center: Vector3;
   material: Material;
 
   object: Object3D = new Object3D();
