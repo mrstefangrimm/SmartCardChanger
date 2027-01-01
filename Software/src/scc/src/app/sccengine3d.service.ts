@@ -13,6 +13,8 @@ export class SccEngine3dService implements OnDestroy {
   private camera: THREE.PerspectiveCamera;
   private scene: THREE.Scene;
   private controls: OrbitControls;
+  private canvas: HTMLCanvasElement;
+  private resizeObserver: ResizeObserver | null = null;
   private frameId: number | null = null;
   private renderScheduled = false;
 
@@ -76,6 +78,8 @@ export class SccEngine3dService implements OnDestroy {
     this.subscriptions = new Subscription();
     window.removeEventListener('DOMContentLoaded', this.onDomContentLoaded);
     window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.controls?.removeEventListener('change', this.onControlsChange);
     this.controls?.dispose();
     this.meshes.forEach((m) => {
@@ -96,15 +100,17 @@ export class SccEngine3dService implements OnDestroy {
   createScene(canvas: ElementRef<HTMLCanvasElement>, width: number, height: number) {
     console.info(SccEngine3dService.name, 'createScene');
 
+    this.canvas = canvas.nativeElement;
     const w = width;
     const h = height;
     console.debug(w, h);
 
     this.renderer = new THREE.WebGLRenderer({
-      canvas: canvas.nativeElement,
+      canvas: this.canvas,
       alpha: true, // transparent background
       antialias: true, // smooth edges
     });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
 
     // create the scene
@@ -407,6 +413,10 @@ export class SccEngine3dService implements OnDestroy {
       } else {
         window.addEventListener('DOMContentLoaded', this.onDomContentLoaded);
       }
+      if (typeof ResizeObserver !== 'undefined' && this.canvas?.parentElement) {
+        this.resizeObserver = new ResizeObserver(() => this.resize());
+        this.resizeObserver.observe(this.canvas.parentElement);
+      }
       window.addEventListener('resize', this.onResize);
     });
   }
@@ -426,12 +436,15 @@ export class SccEngine3dService implements OnDestroy {
   }
 
   private resize() {
-    const size = SccEngine3dService.calcContentSize();
+    const fallback = SccEngine3dService.calcContentSize();
+    const containerWidth = this.canvas?.parentElement?.clientWidth;
+    const w = containerWidth && containerWidth > 0 ? containerWidth : fallback.width;
+    const h = fallback.height;
 
-    this.camera.aspect = size.width / size.height;
+    this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
 
-    this.renderer.setSize(size.width, size.height);
+    this.renderer.setSize(w, h);
     this.requestRender();
   }
 
