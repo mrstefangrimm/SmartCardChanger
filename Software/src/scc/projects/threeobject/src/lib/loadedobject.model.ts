@@ -97,7 +97,7 @@ export class LoadedObject implements LoadableObject {
   ): LoadableObject {
     const object = new LoadedObject();
     object.origin = origin;
-    object.directionVector = this.sketchUpDirectionVector;
+    object.directionVector = directionVector;
     object.position = position;
     object.material = material;
 
