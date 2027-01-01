@@ -104,6 +104,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.engine3d.groupServoArmWhite.rotate(-rtnServoArm, new Vector3(0, 0, 1));
 
     this.engine3d.groupServoArmExtensionWood.rotate(-beta, new Vector3(0, 0, 1));
+    this.engine3d.requestRender();
   }
 
   onRtnChanged(event: HTMLInputElement) {
@@ -117,6 +118,7 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.engine3d.groupRotatorWhite.rotate(rtn, axis);
     this.engine3d.groupRotatorCardboard.rotate(rtn, axis);
     this.engine3d.groupRotatorSmartcards.rotate(rtn, axis);
+    this.engine3d.requestRender();
   }
 
   onOverlayButtonClick(args: OverlaybuttonClickArgs): void {
@@ -140,5 +142,6 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
     this.engine3d.groupCarriageGreen.setVisible(checked);
     this.engine3d.groupCarriageTransparent.setVisible(checked);
     this.context.showReaderAndCards = checked;
+    this.engine3d.requestRender();
   }
 }
