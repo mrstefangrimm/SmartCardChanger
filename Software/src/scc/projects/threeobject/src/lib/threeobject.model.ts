@@ -1,4 +1,3 @@
-import { Observable } from 'rxjs';
 import * as THREE from 'three';
 import { Material, Object3D, Vector3 } from 'three';
 
@@ -14,17 +13,14 @@ export class ThreeObject {
   private rtnZ = 0;
   private object: Object3D;
 
-  build(): Observable<Object3D> {
-    return new Observable<Object3D>((subscriber) => {
-      this.object = new THREE.Mesh(this.geometry, this.material);
+  build(): Promise<Object3D> {
+    this.object = new THREE.Mesh(this.geometry, this.material);
 
-      this.object.translateX(this.fromWorldToLocalOrigin.x + this.position.x);
-      this.object.translateY(this.fromWorldToLocalOrigin.y + this.position.y);
-      this.object.translateZ(this.fromWorldToLocalOrigin.z + this.position.z);
+    this.object.translateX(this.fromWorldToLocalOrigin.x + this.position.x);
+    this.object.translateY(this.fromWorldToLocalOrigin.y + this.position.y);
+    this.object.translateZ(this.fromWorldToLocalOrigin.z + this.position.z);
 
-      subscriber.next(this.object);
-      subscriber.complete();
-    });
+    return Promise.resolve(this.object);
   }
 
   dispose() {

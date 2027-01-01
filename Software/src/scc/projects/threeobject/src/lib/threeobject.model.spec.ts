@@ -7,25 +7,14 @@ describe('ThreeObject', () => {
     expect(new ThreeObject()).toBeTruthy();
   });
 
-  it('should emit mesh and complete in build()', () => {
+  it('should resolve mesh in build()', async () => {
     const obj = new ThreeObject();
     obj.fromWorldToLocalOrigin = new Vector3();
     obj.position = new Vector3();
     obj.material = new MeshStandardMaterial();
     obj.geometry = new BoxGeometry();
 
-    let emitted = false;
-    let completed = false;
-    obj.build().subscribe({
-      next: () => {
-        emitted = true;
-      },
-      complete: () => {
-        completed = true;
-      },
-    });
-
-    expect(emitted).toBe(true);
-    expect(completed).toBe(true);
+    const mesh = await obj.build();
+    expect(mesh).toBeTruthy();
   });
 });

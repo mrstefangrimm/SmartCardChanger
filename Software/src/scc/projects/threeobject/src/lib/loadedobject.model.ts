@@ -1,4 +1,3 @@
-import { Observable } from 'rxjs';
 import * as THREE from 'three';
 import { Group, Material, Object3D, Quaternion, Vector3 } from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
@@ -29,8 +28,8 @@ export interface LoadableObject {
 
   object: Object3D;
 
-  load(url: string): Observable<Object3D>;
-  loadInvisible(url: string): Observable<Object3D>;
+  load(url: string): Promise<Object3D>;
+  loadInvisible(url: string): Promise<Object3D>;
 
   dispose(): void;
 
@@ -106,28 +105,24 @@ export class LoadedObject implements LoadableObject {
     return object;
   }
 
-  static tryAdd(target: LoadableObject): Observable<Object3D> {
-    return new Observable<Object3D>((subscriber) => {
-      if (target != null && target.object != null) {
-        console.debug(LoadedObject.name, 'tryAdd', 'add already loaded');
-        subscriber.next(target.object);
-        subscriber.complete();
-      } else {
-        subscriber.error(new Error('Target object is not loaded.'));
-      }
-    });
+  static tryAdd(target: LoadableObject): Promise<Object3D> {
+    if (target != null && target.object != null) {
+      console.debug(LoadedObject.name, 'tryAdd', 'add already loaded');
+      return Promise.resolve(target.object);
+    }
+    return Promise.reject(new Error('Target object is not loaded.'));
   }
 
-  load(url: string): Observable<Object3D> {
+  load(url: string): Promise<Object3D> {
     return this.loadObject(url, true);
   }
 
-  loadInvisible(url: string): Observable<Object3D> {
+  loadInvisible(url: string): Promise<Object3D> {
     return this.loadObject(url, false);
   }
 
-  private loadObject(url: string, show: boolean): Observable<Object3D> {
-    return new Observable<Object3D>((subscriber) => {
+  private loadObject(url: string, show: boolean): Promise<Object3D> {
+    return new Promise<Object3D>((resolve, reject) => {
       const loader = new OBJLoader();
       console.info(LoadedObject.name, 'load', url);
       loader.load(
@@ -155,12 +150,11 @@ export class LoadedObject implements LoadableObject {
 
           this.object.position.set(this.position.x, this.position.y, this.position.z);
 
-          subscriber.next(this.object);
-          subscriber.complete();
+          resolve(this.object);
         },
         () => {},
         (error) => {
-          subscriber.error(error);
+          reject(error);
         },
       );
     });
@@ -239,16 +233,12 @@ export class NotLoadedObject implements LoadableObject {
 
   object: Object3D = new Object3D();
 
-  load(_url: string): Observable<Object3D> {
-    return new Observable<Object3D>((subscriber) => {
-      subscriber.error(new Error('Object is not loaded.'));
-    });
+  load(_url: string): Promise<Object3D> {
+    return Promise.reject(new Error('Object is not loaded.'));
   }
 
-  loadInvisible(_url: string): Observable<Object3D> {
-    return new Observable<Object3D>((subscriber) => {
-      subscriber.error(new Error('Object is not loaded.'));
-    });
+  loadInvisible(_url: string): Promise<Object3D> {
+    return Promise.reject(new Error('Object is not loaded.'));
   }
 
   dispose() {}

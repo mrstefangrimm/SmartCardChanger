@@ -42,23 +42,11 @@ describe('Loadedobject', () => {
     expect(mesh.material).toBe(nextMat);
   });
 
-  it('should emit an Error from tryAdd and NotLoadedObject when not loaded', () => {
+  it('should reject with an Error from tryAdd and NotLoadedObject when not loaded', async () => {
     const unloaded = new LoadedObject();
-    let tryAddError: unknown;
-    LoadedObject.tryAdd(unloaded).subscribe({
-      error: (err) => {
-        tryAddError = err;
-      },
-    });
-    expect(tryAddError).toBeInstanceOf(Error);
+    await expect(LoadedObject.tryAdd(unloaded)).rejects.toBeInstanceOf(Error);
 
     const notLoaded = new NotLoadedObject();
-    let loadError: unknown;
-    notLoaded.load('missing.obj').subscribe({
-      error: (err) => {
-        loadError = err;
-      },
-    });
-    expect(loadError).toBeInstanceOf(Error);
+    await expect(notLoaded.load('missing.obj')).rejects.toBeInstanceOf(Error);
   });
 });
