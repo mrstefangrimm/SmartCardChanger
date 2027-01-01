@@ -24,7 +24,11 @@ describe('Loadedobject', () => {
   it('should update material on both LoadedObject and child meshes in setMaterial', () => {
     const initialMat = new MeshStandardMaterial();
     const nextMat = new MeshStandardMaterial();
-    const obj = LoadedObject.createFromSketchup(new Vector3(), new Vector3(), initialMat) as LoadedObject;
+    const obj = LoadedObject.createFromSketchup(
+      new Vector3(),
+      new Vector3(),
+      initialMat,
+    ) as LoadedObject;
     const group = new Group();
     const mesh = new Mesh();
     mesh.material = initialMat;

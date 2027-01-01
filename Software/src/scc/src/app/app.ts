@@ -71,24 +71,8 @@ export class App implements OnInit, OnDestroy, AfterViewInit {
 
     const lng = b - a - c;
 
-    // console.debug(
-    //   'alpha',
-    //   alpha,
-    //   'rtnServoArm',
-    //   rtnServoArm,
-    //   'x',
-    //   x,
-    //   'y',
-    //   y,
-    //   'c',
-    //   c,
-    //   'beta',
-    //   beta,
-    //   'lng',
-    //   lng,
-    //   'b',
-    //   b,
-    // );
+    // prettier-ignore
+    // console.debug('alpha', alpha, 'rtnServoArm', rtnServoArm, 'x', x, 'y', y, 'c', c, 'beta', beta, 'lng', lng, 'b', b);
 
     this.engine3d.groupCarriageWood.translate(new Vector3(lng, 0, 0));
     this.engine3d.groupCarriageSilver.translate(new Vector3(lng, 0, 0));

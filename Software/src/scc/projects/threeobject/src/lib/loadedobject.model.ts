@@ -201,10 +201,7 @@ export class LoadedObject implements LoadableObject {
     this.object.translateY(-this.origin.y);
     this.object.translateZ(-this.origin.z);
 
-    this.scratchQuaternion.setFromUnitVectors(
-      this.directionVector,
-      this.worldSpaceDirectionVector,
-    );
+    this.scratchQuaternion.setFromUnitVectors(this.directionVector, this.worldSpaceDirectionVector);
 
     this.scratchRotationQuaternion.setFromAxisAngle(axis, rtn);
     this.scratchQuaternion.multiply(this.scratchRotationQuaternion);
